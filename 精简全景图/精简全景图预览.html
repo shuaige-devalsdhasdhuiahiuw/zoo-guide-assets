@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>重庆动物园 · 智能游览平台（可交互）</title>
+  <style>
+    :root {
+      --ink: #17342a;
+      --ink-soft: #53685d;
+      --muted: #7b8b83;
+      --line: #dbe7dc;
+      --paper: #f4f8f1;
+      --shadow: 0 20px 50px rgba(23, 52, 42, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: linear-gradient(135deg, #fbfaf3 0%, #f2f8f1 55%, #e8f2eb 100%);
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      line-height: 1.65;
+    }
+    .page { max-width: 1480px; margin: 0 auto; padding: 34px 26px 52px; }
+    header { display: flex; align-items: flex-end; justify-content: space-between; gap: 26px; margin-bottom: 16px; flex-wrap: wrap; }
+    .eyebrow { margin: 0 0 6px; color: #1f6b48; font-size: 12px; font-weight: 700; letter-spacing: 3px; }
+    h1 { margin: 0; font-family: "Songti SC", "SimSun", serif; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: 2px; }
+    .sub { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
+    .downloads { display: flex; flex-wrap: wrap; gap: 10px; }
+    .downloads a {
+      padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.85); color: var(--ink); font-size: 13px;
+      text-decoration: none; transition: all .2s ease; white-space: nowrap;
+    }
+    .downloads a:hover { border-color: #1f6b48; color: #1f6b48; transform: translateY(-1px); }
+
+    /* 片区导航条 */
+    .nav-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
+    .nav-tip { font-size: 13px; color: var(--ink-soft); margin-right: 4px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      --c: #7c8794;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px 7px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: #fff; color: #2c4a3d;
+      font-size: 13px; font-family: inherit; cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+    .chip .no { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .5px; }
+    .chip:hover { transform: translateY(-1px); border-color: var(--c); }
+    .chip.active { box-shadow: inset 0 0 0 2px var(--c); border-color: transparent; color: var(--ink); font-weight: 700; }
+
+    /* 工作区：地图 + 右侧细分面板 */
+    .workspace {
+      display: grid; grid-template-columns: minmax(0, 1fr) 0px; gap: 0;
+      align-items: stretch; transition: grid-template-columns .4s ease, gap .4s ease;
+    }
+    .workspace.open { grid-template-columns: minmax(0, 1fr) 448px; gap: 20px; }
+    .map-card {
+      position: relative; min-width: 0; padding: 10px; border-radius: 22px; background: #fff;
+      border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden;
+    }
+    .map-card svg { display: block; width: 100%; height: auto; border-radius: 14px; }
+    .map-card svg .zone { transition: filter .25s ease, opacity .3s ease; }
+    .map-card svg .zone.is-dim { opacity: .42; }
+    .map-card svg .zone.is-active { filter: drop-shadow(0 12px 16px rgba(23,52,42,.24)); }
+
+    /* 地图定位光圈 */
+    #subRing { pointer-events: none; }
+    #subRing .ring-pulse { transform-box: fill-box; transform-origin: center; animation: ringPulse 1.9s ease-out infinite; }
+    #subRing .ring-rot { transform-box: fill-box; transform-origin: center; animation: ringRot 9s linear infinite; }
+    @keyframes ringPulse { 0% { transform: scale(.6); opacity: .95; } 100% { transform: scale(1.65); opacity: 0; } }
+    @keyframes ringRot { to { transform: rotate(360deg); } }
+
+    /* 悬停提示 */
+    #tip {
+      position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
+      padding: 8px 12px; border-radius: 11px; background: rgba(23,52,42,.94); color: #fff;
+      font-size: 12.5px; line-height: 1.5; opacity: 0; transform: translate(-999px, -999px);
+      transition: opacity .16s ease; box-shadow: 0 8px 22px rgba(23,52,42,.25); max-width: 260px;
+    }
+    #tip b { font-size: 13px; letter-spacing: .5px; }
+    #tip span { display: block; color: #b9d4c6; font-size: 11.5px; }
+
+    /* 右侧细分面板 */
+    .detail-panel {
+      position: relative; min-width: 0; overflow: hidden; border-radius: 22px;
+      background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow);
+      opacity: 0; transform: translateX(16px); transition: opacity .3s ease .05s, transform .35s ease;
+    }
+    .workspace.open .detail-panel { opacity: 1; transform: none; }
+    .detail-inner {
+      position: absolute; inset: 0; width: 448px; height: 100%; overflow-y: auto;
+      padding: 20px 16px 20px 20px; scrollbar-width: thin;
+    }
+    .detail-inner::-webkit-scrollbar { width: 6px; }
+    .detail-inner::-webkit-scrollbar-thumb { background: #d5e2d7; border-radius: 3px; }
+
+    .p-crumb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .p-crumb i { font-style: normal; color: #c3d3c7; }
+    .p-crumb b { color: var(--zc); font-weight: 700; }
+    .p-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .p-badge {
+      width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center;
+      background: var(--zc); color: #fff; font-size: 21px; font-weight: 700;
+      box-shadow: 0 6px 14px rgba(23,52,42,.16);
+    }
+    .p-head .t { min-width: 0; flex: 1; }
+    .p-tag { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--zc); }
+    .p-head h2 { margin: 0; font-family: "Songti SC", "SimSun", serif; font-size: 25px; letter-spacing: 1px; line-height: 1.3; }
+    .p-close {
+      flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+      background: #fff; color: var(--ink-soft); font-size: 18px; line-height: 1; cursor: pointer;
+      transition: all .2s ease; font-family: inherit;
+    }
+    .p-close:hover { background: #f1f6f1; color: var(--ink); transform: rotate(90deg); }
+    .p-intro { margin: 0 0 14px; padding: 11px 13px; border-radius: 12px; background: #f6faf5; border: 1px dashed #d5e4d7; color: var(--ink-soft); font-size: 13px; }
+    .p-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 10px; }
+    .p-sec h3 { margin: 0; font-size: 14px; letter-spacing: .5px; color: var(--ink); }
+    .p-sec span { font-size: 11.5px; color: var(--muted); }
+
+    .sub-list { display: flex; flex-direction: column; gap: 12px; }
+    .sub-card {
+      display: block; width: 100%; text-align: left; font-family: inherit; color: inherit;
+      padding: 13px 14px 10px; border-radius: 15px; border: 1.5px solid #e2ece3; background: #fbfdfa;
+      cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease, background .2s ease;
+    }
+    .sub-card:hover { border-color: var(--zc); background: #fff; box-shadow: 0 8px 20px rgba(23,52,42,.08); transform: translateY(-1px); }
+    .sub-card.active { border-color: var(--zc); background: #fff; box-shadow: 0 10px 24px rgba(23,52,42,.12); }
+    .sub-top { display: flex; align-items: center; gap: 9px; }
+    .sub-idx {
+      width: 26px; height: 26px; border-radius: 9px; flex: none; display: grid; place-items: center;
+      background: var(--zc); color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .sub-card h4 { margin: 0; font-size: 15.5px; letter-spacing: .5px; flex: 1; }
+    .sub-loc { flex: none; font-size: 11.5px; font-weight: 700; color: var(--zc); white-space: nowrap; }
+    .sub-card.active .sub-loc::after { content: " · 已定位"; }
+    .sub-desc { margin: 7px 0 8px; font-size: 12.5px; color: var(--ink-soft); }
+    .animals { list-style: none; margin: 0; padding: 0; }
+    .animals li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; padding: 7px 0; border-top: 1px dashed #e3ece4; font-size: 12.5px; }
+    .an-name { font-weight: 700; color: var(--ink); }
+    .an-desc { color: var(--ink-soft); }
+    .p-foot { margin: 14px 2px 0; font-size: 11.5px; color: var(--muted); }
+    .note { margin: 18px 2px 0; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 1080px) {
+      .workspace, .workspace.open { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .detail-panel { display: none; }
+      .workspace.open .detail-panel { display: block; opacity: 1; transform: none; }
+      .detail-inner { position: static; width: auto; height: auto; overflow: visible; padding: 18px 16px; }
+      .detail-inner .p-close { display: none; }
+    }
+    @media (max-width: 720px) {
+      .page { padding: 22px 13px 38px; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; width: 100%; }
+      .chip { white-space: nowrap; }
+      .map-card { padding: 7px; border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <p class="eyebrow">CHONGQING ZOO · SMART TOUR PLATFORM</p>
+        <h1>重庆动物园 · 智能游览平台</h1>
+        <p class="sub">四大动物板块 · 五大游园片区 · 园路与水系清晰串联 · 点击片区可逐级查看更细致的动物分类</p>
+      </div>
+      <div class="downloads">
+        <a href="重庆动物园_精简全景图.png" download>下载高清 PNG</a>
+        <a href="重庆动物园_精简全景图.svg" download>下载矢量 SVG</a>
+      </div>
+    </header>
+
+    <div class="nav-row">
+      <span class="nav-tip">点选片区查看细分动物分类：</span>
+      <div class="chips" id="chips" role="tablist" aria-label="片区导航"></div>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <section class="map-card" aria-label="重庆动物园智能游览平台（可交互）">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" width="1600" height="1100" role="img" aria-labelledby="svgTitle svgDesc">
+  <title id="svgTitle">重庆动物园智能游览平台</title>
+  <desc id="svgDesc">按陆生动物、水生动物、两栖爬行、鸟禽类四大板块简化呈现的重庆动物园导览全景图。图内包含园路系统、桃花溪水系、周边街区环境与会动的动物插画，各片区可点击查看细分动物分类。</desc>
+
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf9f2"/>
+      <stop offset="0.55" stop-color="#f2f7f0"/>
+      <stop offset="1" stop-color="#e7f1ea"/>
+    </linearGradient>
+    <linearGradient id="parkGrad" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#eef7e6"/>
+      <stop offset="0.6" stop-color="#e3f0dc"/>
+      <stop offset="1" stop-color="#d9ead4"/>
+    </linearGradient>
+    <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdeedb"/>
+      <stop offset="1" stop-color="#f9e2c7"/>
+    </linearGradient>
+    <linearGradient id="birdGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6f5e9"/>
+      <stop offset="1" stop-color="#d5eedd"/>
+    </linearGradient>
+    <linearGradient id="waterGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8f7fe"/>
+      <stop offset="1" stop-color="#cdecf9"/>
+    </linearGradient>
+    <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6f0fb"/>
+      <stop offset="1" stop-color="#a5daee"/>
+    </linearGradient>
+    <linearGradient id="serviceGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3f5f1"/>
+      <stop offset="1" stop-color="#e6ebe8"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb659"/>
+      <stop offset="1" stop-color="#ef8538"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#17342a" flood-opacity="0.11"/>
+    </filter>
+    <filter id="parkShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#17342a" flood-opacity="0.13"/>
+    </filter>
+    <filter id="tinyShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#17342a" flood-opacity="0.18"/>
+    </filter>
+    <filter id="pillShadow" x="-20%" y="-40%" width="140%" height="190%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#17342a" flood-opacity="0.14"/>
+    </filter>
+
+    <path id="parkShape" d="M 285 170 C 420 138 600 136 740 155 C 865 122 1005 134 1110 172 C 1215 198 1305 255 1348 335 C 1380 400 1400 470 1392 545 C 1418 630 1398 715 1352 775 C 1338 850 1250 915 1140 935 C 1015 975 870 960 756 928 C 640 972 500 958 408 914 C 300 884 232 800 222 706 C 158 630 140 520 176 424 C 148 348 170 250 236 198 C 254 182 268 174 285 170 Z"/>
+    <clipPath id="parkClip"><use href="#parkShape"/></clipPath>
+
+    <!-- 周边树木 / 灌木 / 建筑小图标 -->
+    <g id="tree">
+      <rect x="-2.5" y="-14" width="5" height="15" rx="2.5" fill="#b58a68"/>
+      <circle cx="0" cy="-30" r="15" fill="#a9cbaa"/>
+      <circle cx="-10" cy="-22" r="10" fill="#98bf9b"/>
+      <circle cx="10" cy="-22" r="10" fill="#98bf9b"/>
+      <circle cx="0" cy="-40" r="9" fill="#b9d6b6" opacity=".9"/>
+    </g>
+    <g id="treeD">
+      <rect x="-2.5" y="-13" width="5" height="14" rx="2.5" fill="#a67f5e"/>
+      <circle cx="0" cy="-28" r="14" fill="#93bb98"/>
+      <circle cx="-9" cy="-21" r="9" fill="#83ac8a"/>
+      <circle cx="9" cy="-21" r="9" fill="#83ac8a"/>
+      <circle cx="0" cy="-37" r="8" fill="#a6cba9" opacity=".9"/>
+    </g>
+    <g id="bush">
+      <ellipse cx="0" cy="-6" rx="13" ry="8" fill="#a3c8a3"/>
+      <ellipse cx="-8" cy="-4" rx="8" ry="6" fill="#90bc96"/>
+      <ellipse cx="8" cy="-4" rx="8" ry="6" fill="#90bc96"/>
+    </g>
+  </defs>
+
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans SC", "PingFang SC", sans-serif; }
+    .serif { font-family: "Noto Serif SC", "SimSun", "Songti SC", serif; }
+    .zone { transition: filter .25s ease; cursor: pointer; }
+    .zone:hover { filter: drop-shadow(0 10px 14px rgba(23,52,42,.20)) brightness(1.03); }
+    .zone text { pointer-events: none; }
+    .zone-hit { fill: transparent; }
+
+    /* 动物轻量动画 */
+    .tiger-tail { transform-box: fill-box; transform-origin: 8% 50%; animation: tailSwish 2.2s ease-in-out infinite; }
+    .monkey-swing { transform-box: fill-box; transform-origin: 50% 5%; animation: monkeySwing 2.8s ease-in-out infinite; }
+    .giraffe-head { transform-box: fill-box; transform-origin: 5% 100%; animation: giraffeNod 3.4s ease-in-out infinite; }
+    .giraffe-tail { transform-box: fill-box; transform-origin: 95% 10%; animation: tailSwish 2.5s ease-in-out infinite; }
+    .panda-arm { transform-box: fill-box; transform-origin: 8% 25%; animation: pandaChew 1.2s ease-in-out infinite; }
+    .panda-bamboo { transform-box: fill-box; transform-origin: 50% 100%; animation: bambooSway 2.8s ease-in-out infinite; }
+    .peacock-fan { transform-box: fill-box; transform-origin: 50% 100%; animation: fanBreathe 3.6s ease-in-out infinite; }
+    .peacock-head { transform-box: fill-box; transform-origin: 50% 100%; animation: birdNod 2.8s ease-in-out infinite; }
+    .swan { animation: swanGlide 4.2s ease-in-out infinite; }
+    .fish-swim { animation: fishSwim 4.5s ease-in-out infinite; }
+    .fish-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: tailWag 1s ease-in-out infinite; }
+    .frog-hop { animation: frogHop 1.9s ease-in-out infinite; }
+    .bubble { animation: bubbleUp 2.4s ease-in infinite; }
+    .bubble.b2 { animation-delay: .8s; }
+    .bubble.b3 { animation-delay: 1.6s; }
+    .bird-fly { animation: birdFly 5s ease-in-out infinite; }
+    .water-shine { animation: waterShine 4s ease-in-out infinite; }
+
+    @keyframes tailSwish { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+    @keyframes monkeySwing { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+    @keyframes giraffeNod { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(4deg); } }
+    @keyframes pandaChew { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-13deg); } }
+    @keyframes bambooSway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(4deg); } }
+    @keyframes fanBreathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+    @keyframes birdNod { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+    @keyframes swanGlide { 0%,100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+    @keyframes fishSwim { 0%,100% { transform: translate(-4px,0); } 50% { transform: translate(4px,-3px); } }
+    @keyframes tailWag { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
+    @keyframes frogHop { 0%,100% { transform: translateY(0); } 42% { transform: translateY(-8px); } 56% { transform: translateY(-6px); } }
+    @keyframes bubbleUp { 0% { transform: translateY(0); opacity: .85; } 70% { opacity: .5; } 100% { transform: translateY(-16px); opacity: 0; } }
+    @keyframes birdFly { 0%,100% { transform: translate(0,0); } 50% { transform: translate(8px,-4px); } }
+    @keyframes waterShine { 0%,100% { opacity: .55; } 50% { opacity: .95; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tiger-tail, .monkey-swing, .giraffe-head, .giraffe-tail, .panda-arm, .panda-bamboo,
+      .peacock-fan, .peacock-head, .swan, .fish-swim, .fish-tail, .frog-hop, .bubble, .bird-fly, .water-shine { animation: none; }
+    }
+  </style>
+
+  <!-- ================= 画布底色 ================= -->
+  <rect width="1600" height="1100" fill="url(#bgGrad)"/>
+
+  <!-- ================= 周边环境：柔色地块 ================= -->
+  <g id="surround-patches">
+    <circle cx="86" cy="470" r="120" fill="#f6eedf" opacity=".55"/>
+    <circle cx="1482" cy="238" r="96" fill="#e7f0e5" opacity=".7"/>
+    <circle cx="1500" cy="800" r="92" fill="#e4eef4" opacity=".55"/>
+    <circle cx="600" cy="1046" r="130" fill="#f1ead9" opacity=".5"/>
+    <circle cx="1040" cy="72" r="110" fill="#eaf2e8" opacity=".55"/>
+    <circle cx="228" cy="112" r="84" fill="#f5ead7" opacity=".55"/>
+    <circle cx="140" cy="960" r="90" fill="#eef2e6" opacity=".6"/>
+  </g>
+
+  <!-- 周边城市街块 -->
+  <g id="surround-blocks" opacity=".8">
+    <g transform="translate(88,212) rotate(-8)">
+      <rect x="0" y="0" width="46" height="28" rx="5" fill="#eadfcc" stroke="#fff" stroke-width="2"/>
+      <rect x="54" y="8" width="36" height="24" rx="5" fill="#e2e9dc" stroke="#fff" stroke-width="2"/>
+      <rect x="6" y="36" width="38" height="22" rx="5" fill="#ece3d3" stroke="#fff" stroke-width="2"/>
+    </g>
+    <g transform="translate(1474,452) rotate(6)">
+      <rect x="0" y="0" width="44" height="28" rx="5" fill="#e6e0cf" stroke="#fff" stroke-width="2"/>
+      <rect x="52" y="10" width="38" height="24" rx="5" fill="#dde7dd" stroke="#fff" stroke-width="2"/>
+      <rect x="8" y="36" width="40" height="22" rx="5" fill="#e9e2d2" stroke="#fff" stroke-width="2"/>
+    </g>
+    <g transform="translate(56,838) rotate(-7)">
+      <rect x="0" y="0" width="42" height="26" rx="5" fill="#e8e1d0" stroke="#fff" stroke-width="2"/>
+      <rect x="50" y="6" width="34" height="22" rx="5" fill="#e0e8dd" stroke="#fff" stroke-width="2"/>
+    </g>
+    <g transform="translate(1436,914) rotate(5)">
+      <rect x="0" y="0" width="38" height="24" rx="5" fill="#e4e9dd" stroke="#fff" stroke-width="2"/>
+      <rect x="46" y="6" width="32" height="22" rx="5" fill="#eae1d0" stroke="#fff" stroke-width="2"/>
+    </g>
+  </g>
+
+  <!-- 周边道路 -->
+  <g id="surround-roads" fill="none" stroke-linecap="round">
+    <path d="M 92 124 C 66 300 62 520 92 720 C 110 830 150 906 214 968" stroke="#dde3dc" stroke-width="32"/>
+    <path d="M 92 124 C 66 300 62 520 92 720 C 110 830 150 906 214 968" stroke="#fbfbf6" stroke-width="24"/>
+    <path d="M 92 124 C 66 300 62 520 92 720 C 110 830 150 906 214 968" stroke="#e4d8c2" stroke-width="1.6" stroke-dasharray="12 10"/>
+    <path d="M 1546 138 C 1584 336 1584 560 1552 760 C 1534 870 1486 950 1420 992" stroke="#dde3dc" stroke-width="32"/>
+    <path d="M 1546 138 C 1584 336 1584 560 1552 760 C 1534 870 1486 950 1420 992" stroke="#fbfbf6" stroke-width="24"/>
+    <path d="M 1546 138 C 1584 336 1584 560 1552 760 C 1534 870 1486 950 1420 992" stroke="#e4d8c2" stroke-width="1.6" stroke-dasharray="12 10"/>
+  </g>
+
+  <!-- 周边方向标签 -->
+  <g id="direction-labels" filter="url(#pillShadow)" font-weight="700">
+    <g transform="translate(172,152)">
+      <rect x="-52" y="-14" width="104" height="28" rx="14" fill="#ffffff" stroke="#d3dfd4"/>
+      <text x="0" y="5" font-size="13" fill="#48695b" text-anchor="middle">石坪桥 ↑</text>
+    </g>
+    <g transform="translate(110,930)">
+      <rect x="-52" y="-14" width="104" height="28" rx="14" fill="#ffffff" stroke="#d3dfd4"/>
+      <text x="0" y="5" font-size="13" fill="#48695b" text-anchor="middle">↙ 大渡口</text>
+    </g>
+    <g transform="translate(1500,602)">
+      <rect x="-50" y="-14" width="100" height="28" rx="14" fill="#ffffff" stroke="#d3dfd4"/>
+      <text x="0" y="5" font-size="13" fill="#48695b" text-anchor="middle">杨家坪 →</text>
+    </g>
+  </g>
+
+  <!-- ================= 园区底板 ================= -->
+  <use href="#parkShape" fill="url(#parkGrad)" stroke="#b7cfb8" stroke-width="3" filter="url(#parkShadow)"/>
+
+  <!-- 园区内部地形与植被（裁剪在园区内） -->
+  <g clip-path="url(#parkClip)">
+    <ellipse cx="470" cy="470" rx="290" ry="200" fill="#e9f4e2" opacity=".8"/>
+    <ellipse cx="880" cy="760" rx="240" ry="160" fill="#eef6e6" opacity=".7"/>
+    <ellipse cx="1090" cy="400" rx="180" ry="130" fill="#e5f3e4" opacity=".7"/>
+    <g fill="none" stroke="#d3e5d0" stroke-width="1.6" opacity=".85">
+      <path d="M 160 480 C 240 430 330 438 400 478 C 470 518 540 520 610 490 C 700 452 800 470 880 512"/>
+      <path d="M 180 590 C 270 556 350 566 430 606 C 520 650 620 652 710 620 C 800 588 900 600 980 640"/>
+      <path d="M 220 830 C 320 790 420 800 500 840 C 590 884 700 886 800 856 C 900 826 1010 842 1110 886"/>
+      <path d="M 1040 220 C 1090 280 1110 360 1100 440 C 1090 520 1110 600 1150 660"/>
+      <path d="M 330 300 C 370 360 380 430 360 500 C 340 570 352 640 400 700"/>
+    </g>
+    <!-- 园内花木 -->
+    <g fill="#f3b7c4" opacity=".7">
+      <circle cx="352" cy="612" r="3"/><circle cx="362" cy="604" r="3"/><circle cx="372" cy="614" r="3"/>
+      <circle cx="586" cy="646" r="3"/><circle cx="596" cy="638" r="3"/><circle cx="606" cy="648" r="3"/>
+      <circle cx="930" cy="906" r="3"/><circle cx="940" cy="898" r="3"/><circle cx="950" cy="908" r="3"/>
+      <circle cx="1210" cy="330" r="3"/><circle cx="1220" cy="322" r="3"/>
+    </g>
+    <g fill="#f5d37e" opacity=".75">
+      <circle cx="382" cy="632" r="2.6"/><circle cx="392" cy="624" r="2.6"/>
+      <circle cx="616" cy="668" r="2.6"/><circle cx="626" cy="660" r="2.6"/>
+      <circle cx="970" cy="924" r="2.6"/><circle cx="980" cy="916" r="2.6"/>
+    </g>
+  </g>
+
+  <!-- 园内环边树带 -->
+  <g id="park-trees">
+    <use href="#tree" transform="translate(252,214) scale(.85)"/>
+    <use href="#tree" transform="translate(330,188) scale(.9)"/>
+    <use href="#tree" transform="translate(430,174) scale(.85)"/>
+    <use href="#tree" transform="translate(540,170) scale(.9)"/>
+    <use href="#treeD" transform="translate(646,178) scale(.85)"/>
+    <use href="#tree" transform="translate(756,170) scale(.9)"/>
+    <use href="#tree" transform="translate(866,170) scale(.85)"/>
+    <use href="#tree" transform="translate(972,180) scale(.9)"/>
+    <use href="#treeD" transform="translate(1072,198) scale(.85)"/>
+    <use href="#tree" transform="translate(1180,234) scale(.9)"/>
+    <use href="#tree" transform="translate(1272,292) scale(.85)"/>
+    <use href="#tree" transform="translate(1322,372) scale(.8)"/>
+    <use href="#treeD" transform="translate(1352,470) scale(.8)"/>
+    <use href="#tree" transform="translate(1358,570) scale(.85)"/>
+    <use href="#tree" transform="translate(1340,680) scale(.8)"/>
+    <use href="#treeD" transform="translate(1320,780) scale(.8)"/>
+    <use href="#tree" transform="translate(1290,860) scale(.8)"/>
+    <use href="#tree" transform="translate(198,412) scale(.8)"/>
+    <use href="#tree" transform="translate(184,492) scale(.85)"/>
+    <use href="#treeD" transform="translate(180,572) scale(.8)"/>
+    <use href="#tree" transform="translate(188,650) scale(.85)"/>
+    <use href="#tree" transform="translate(212,726) scale(.8)"/>
+    <use href="#tree" transform="translate(252,786) scale(.8)"/>
+    <use href="#treeD" transform="translate(292,838) scale(.75)"/>
+    <use href="#tree" transform="translate(360,884) scale(.75)"/>
+    <use href="#tree" transform="translate(1210,912) scale(.75)"/>
+
+    <use href="#bush" transform="translate(470,928)"/>
+    <use href="#bush" transform="translate(560,936)"/>
+    <use href="#bush" transform="translate(660,942)"/>
+    <use href="#bush" transform="translate(760,940)"/>
+    <use href="#bush" transform="translate(860,934)"/>
+    <use href="#bush" transform="translate(960,930)"/>
+    <use href="#bush" transform="translate(1052,924)"/>
+    <use href="#bush" transform="translate(1130,916)"/>
+  </g>
+
+  <!-- ================= 桃花溪 ================= -->
+  <g id="peach-stream">
+    <path d="M 1128 158 C 1250 174 1344 242 1394 340 C 1426 420 1444 530 1430 640 C 1417 740 1382 840 1316 910 C 1268 958 1200 978 1120 974" fill="none" stroke="#bfe3f1" stroke-width="30" stroke-linecap="round" opacity=".9"/>
+    <path d="M 1128 158 C 1250 174 1344 242 1394 340 C 1426 420 1444 530 1430 640 C 1417 740 1382 840 1316 910 C 1268 958 1200 978 1120 974" fill="none" stroke="#e4f6fd" stroke-width="10" stroke-linecap="round" class="water-shine"/>
+    <path d="M 1288 200 q8 -4 16 0 M 1376 296 q8 -4 16 0 M 1432 470 q8 -4 16 0 M 1438 600 q8 -4 16 0 M 1402 730 q8 -4 16 0 M 1338 866 q8 -4 16 0 M 1226 952 q8 -4 16 0" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <!-- 桃花溪两侧绿带 -->
+  <g fill="#b7d8ad" opacity=".85" clip-path="url(#parkClip)">
+    <ellipse cx="1278" cy="238" rx="20" ry="10" transform="rotate(28 1278 238)"/>
+    <ellipse cx="1348" cy="330" rx="16" ry="9" transform="rotate(50 1348 330)"/>
+    <ellipse cx="1364" cy="560" rx="14" ry="8" transform="rotate(80 1364 560)"/>
+    <ellipse cx="1338" cy="760" rx="16" ry="9" transform="rotate(70 1338 760)"/>
+  </g>
+  <text x="1316" y="254" font-size="14" font-weight="700" fill="#277b9d" letter-spacing="3" transform="rotate(38 1316 254)">桃花溪</text>
+
+  <!-- 园外树带 -->
+  <g id="outer-trees">
+    <use href="#tree" transform="translate(262,158) scale(.9)"/>
+    <use href="#treeD" transform="translate(178,238) scale(.85)"/>
+    <use href="#tree" transform="translate(134,318) scale(.8)"/>
+    <use href="#tree" transform="translate(120,712) scale(.85)"/>
+    <use href="#treeD" transform="translate(148,808) scale(.8)"/>
+    <use href="#tree" transform="translate(204,912) scale(.85)"/>
+    <use href="#tree" transform="translate(326,962) scale(.8)"/>
+    <use href="#treeD" transform="translate(620,982) scale(.8)"/>
+    <use href="#tree" transform="translate(900,978) scale(.8)"/>
+    <use href="#tree" transform="translate(1180,972) scale(.8)"/>
+    <use href="#treeD" transform="translate(1352,936) scale(.8)"/>
+    <use href="#tree" transform="translate(1470,248) scale(.85)"/>
+    <use href="#treeD" transform="translate(1512,332) scale(.8)"/>
+    <use href="#tree" transform="translate(1516,860) scale(.8)"/>
+  </g>
+
+  <!-- ================= 园路系统 ================= -->
+  <!-- 主游线（环园主路） -->
+  <g id="main-road" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 96 330 L 218 330 C 228 292 244 234 334 208 L 1088 204 C 1136 204 1164 232 1164 286 L 1164 878 C 1164 900 1148 910 1116 911 L 468 902 C 412 898 362 878 324 846 C 278 806 224 750 224 700 L 224 386" stroke="#d9c39a" stroke-width="22"/>
+    <path d="M 96 330 L 218 330 C 228 292 244 234 334 208 L 1088 204 C 1136 204 1164 232 1164 286 L 1164 878 C 1164 900 1148 910 1116 911 L 468 902 C 412 898 362 878 324 846 C 278 806 224 750 224 700 L 224 386" stroke="#f9edd3" stroke-width="16"/>
+    <path d="M 96 330 L 218 330 C 228 292 244 234 334 208 L 1088 204 C 1136 204 1164 232 1164 286 L 1164 878 C 1164 900 1148 910 1116 911 L 468 902 C 412 898 362 878 324 846 C 278 806 224 750 224 700 L 224 386" stroke="#e6d3ae" stroke-width="1.2" stroke-dasharray="2 12" opacity=".9"/>
+  </g>
+
+  <!-- 次游线（片区支路） -->
+  <g id="sub-road" fill="none" stroke-linecap="round">
+    <path d="M 612 208 L 612 642" stroke="#dfd0b0" stroke-width="14"/>
+    <path d="M 612 208 L 612 642" stroke="#fcf3e0" stroke-width="10"/>
+    <path d="M 224 646 C 340 638 500 650 612 646 C 760 642 900 650 1156 648" stroke="#dfd0b0" stroke-width="13"/>
+    <path d="M 224 646 C 340 638 500 650 612 646 C 760 642 900 650 1156 648" stroke="#fcf3e0" stroke-width="9"/>
+    <path d="M 880 206 L 880 240" stroke="#dfd0b0" stroke-width="13"/>
+    <path d="M 880 206 L 880 240" stroke="#fcf3e0" stroke-width="9"/>
+    <path d="M 502 648 L 502 660 M 832 650 L 832 668 M 1040 648 L 1040 654 M 858 636 L 858 648" stroke="#dfd0b0" stroke-width="12"/>
+    <path d="M 502 648 L 502 660 M 832 650 L 832 668 M 1040 648 L 1040 654 M 858 636 L 858 648" stroke="#fcf3e0" stroke-width="8"/>
+  </g>
+
+  <!-- ================= 片区 01：灵长猛兽区 ================= -->
+  <g class="zone" data-zone="primate">
+    <path d="M 262 328 C 314 262 448 254 518 300 C 574 342 594 424 566 488 C 536 556 470 602 396 600 C 322 598 264 554 246 480 C 232 420 236 364 262 328 Z" fill="url(#landGrad)" stroke="#d9773c" stroke-width="3.5" filter="url(#softShadow)"/>
+    <path d="M 258 352 C 310 302 414 294 478 326" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <text x="280" y="370" font-size="12" font-weight="700" fill="#b36a38" letter-spacing="2">陆生动物区 · 01</text>
+    <circle cx="306" cy="402" r="22" fill="#d9773c" filter="url(#tinyShadow)"/>
+    <text x="306" y="409" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">灵</text>
+    <text x="338" y="410" font-size="28" font-weight="700" fill="#17342a">灵长猛兽区</text>
+    <text x="338" y="438" font-size="14" fill="#6f5b49">猴馆 · 猩猩馆 · 金丝猴馆</text>
+    <text x="338" y="459" font-size="14" fill="#6f5b49">虎山 · 狮馆 · 熊山</text>
+
+    <!-- 猴子：挂在枝头轻轻摆动 -->
+    <g transform="translate(270,478) scale(0.78)">
+      <path d="M0 12 Q40 2 80 14" fill="none" stroke="#9a6a43" stroke-width="5" stroke-linecap="round"/>
+      <path d="M70 12 Q76 4 82 8 Q78 14 70 12Z" fill="#6da66f"/>
+      <g class="monkey-swing">
+        <path d="M42 25 Q47 14 55 12" fill="none" stroke="#a86436" stroke-width="7" stroke-linecap="round"/>
+        <path d="M59 67 C78 67 74 40 66 45" fill="none" stroke="#a86436" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="48" cy="52" rx="17" ry="21" fill="#b9713f"/>
+        <ellipse cx="48" cy="55" rx="10" ry="14" fill="#f0c58f"/>
+        <path d="M38 69 Q30 78 34 84 M58 69 Q66 78 62 84" fill="none" stroke="#a86436" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="34" cy="84" r="4" fill="#7a4a2e"/><circle cx="62" cy="84" r="4" fill="#7a4a2e"/>
+        <circle cx="48" cy="28" r="17" fill="#b9713f"/>
+        <circle cx="31" cy="28" r="7" fill="#b9713f"/><circle cx="31" cy="28" r="3.5" fill="#e8b27c"/>
+        <circle cx="65" cy="28" r="7" fill="#b9713f"/><circle cx="65" cy="28" r="3.5" fill="#e8b27c"/>
+        <ellipse cx="48" cy="31" rx="12" ry="10" fill="#f0c58f"/>
+        <circle cx="43" cy="28" r="2.5" fill="#17342a"/><circle cx="53" cy="28" r="2.5" fill="#17342a"/>
+        <circle cx="44" cy="27" r=".8" fill="#fff"/><circle cx="54" cy="27" r=".8" fill="#fff"/>
+        <path d="M45 36 Q48 39 51 36" fill="none" stroke="#7a4a2e" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M46 18 Q49 14 53 17" fill="none" stroke="#7a4a2e" stroke-width="2" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- 老虎：摆尾巡视 -->
+    <g transform="translate(388,502) scale(0.9)">
+      <ellipse cx="64" cy="64" rx="49" ry="6" fill="#17342a" opacity=".1"/>
+      <g class="tiger-tail">
+        <path d="M28 38 C11 37 7 24 3 15" fill="none" stroke="#e8893f" stroke-width="8" stroke-linecap="round"/>
+        <path d="M19 33 l-5 -7 M10 23 l-4 -6" fill="none" stroke="#4b2b1d" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <rect x="38" y="49" width="12" height="17" rx="6" fill="#d9773c"/>
+      <rect x="78" y="49" width="12" height="17" rx="6" fill="#d9773c"/>
+      <rect x="49" y="51" width="12" height="15" rx="6" fill="#f2a65a"/>
+      <rect x="89" y="50" width="12" height="16" rx="6" fill="#f2a65a"/>
+      <ellipse cx="64" cy="38" rx="40" ry="22" fill="#ef9748"/>
+      <ellipse cx="69" cy="48" rx="30" ry="11" fill="#fff3e3" opacity=".85"/>
+      <path d="M40 24 q8 12 2 27 M54 20 q8 15 2 33 M69 19 q8 16 2 34 M84 23 q7 12 1 25" fill="none" stroke="#4b2b1d" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+      <circle cx="104" cy="31" r="21" fill="#ef9748"/>
+      <circle cx="93" cy="14" r="8" fill="#ef9748"/><circle cx="93" cy="15" r="4" fill="#4b2b1d"/>
+      <circle cx="115" cy="14" r="8" fill="#ef9748"/><circle cx="115" cy="15" r="4" fill="#4b2b1d"/>
+      <path d="M96 15 h6 M95 19 h8 M96 23 h6" fill="none" stroke="#4b2b1d" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M92 27 q12 -10 25 0 q-2 16 -12 18 q-12 -2 -13 -18Z" fill="#fff3e3"/>
+      <circle cx="98" cy="29" r="2.6" fill="#17342a"/><circle cx="112" cy="29" r="2.6" fill="#17342a"/>
+      <circle cx="99" cy="28" r=".8" fill="#fff"/><circle cx="113" cy="28" r=".8" fill="#fff"/>
+      <path d="M102 36 l4 0 l-2 3Z" fill="#4b2b1d"/>
+      <path d="M97 40 q5 4 10 0" fill="none" stroke="#4b2b1d" stroke-width="2" stroke-linecap="round"/>
+      <path d="M93 35 l-9 -2 M93 39 l-9 3 M115 35 l9 -2 M115 39 l9 3" fill="none" stroke="#4b2b1d" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- ================= 片区 02：草食动物区 ================= -->
+  <g class="zone" data-zone="herbivore">
+    <path d="M 385 708 C 452 656 578 652 656 688 C 722 720 732 780 698 826 C 662 874 540 886 454 852 C 386 822 348 750 385 708 Z" fill="url(#landGrad)" stroke="#d9773c" stroke-width="3.5" filter="url(#softShadow)"/>
+    <path d="M 400 724 C 456 680 552 674 624 698" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+    <text x="392" y="730" font-size="12" font-weight="700" fill="#b36a38" letter-spacing="2">陆生动物区 · 02</text>
+    <circle cx="422" cy="758" r="22" fill="#d9773c" filter="url(#tinyShadow)"/>
+    <text x="422" y="765" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">草</text>
+    <text x="454" y="766" font-size="26" font-weight="700" fill="#17342a">草食动物区</text>
+    <text x="454" y="792" font-size="14" fill="#6f5b49">长颈鹿 · 大象 · 斑马</text>
+    <text x="454" y="813" font-size="14" fill="#6f5b49">河马 · 犀牛 · 羊驼</text>
+
+    <!-- 长颈鹿：探头吃树叶 -->
+    <g transform="translate(604,718) scale(0.76)">
+      <ellipse cx="45" cy="171" rx="39" ry="5" fill="#17342a" opacity=".1"/>
+      <g class="giraffe-tail">
+        <path d="M20 121 C6 125 2 139 4 151" fill="none" stroke="#d99a47" stroke-width="4" stroke-linecap="round"/>
+        <path d="M4 150 q-3 8 2 13" fill="none" stroke="#7a4a2e" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <rect x="24" y="136" width="10" height="34" rx="5" fill="#e8ad55"/>
+      <rect x="58" y="136" width="10" height="34" rx="5" fill="#e8ad55"/>
+      <rect x="23" y="165" width="12" height="7" rx="3.5" fill="#6b4a2e"/>
+      <rect x="57" y="165" width="12" height="7" rx="3.5" fill="#6b4a2e"/>
+      <ellipse cx="46" cy="122" rx="29" ry="20" fill="#f2bf65"/>
+      <path d="M55 111 C58 89 56 57 63 36 L80 39 C78 68 80 94 74 116 Z" fill="#f2bf65"/>
+      <path d="M62 38 C57 60 56 88 54 108" fill="none" stroke="#b87032" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="35" cy="123" rx="9" ry="7" fill="#d89045" opacity=".85"/>
+      <ellipse cx="58" cy="128" rx="8" ry="6" fill="#d89045" opacity=".85"/>
+      <ellipse cx="46" cy="113" rx="6" ry="4" fill="#d89045" opacity=".8"/>
+      <ellipse cx="66" cy="72" rx="5" ry="7" fill="#d89045" opacity=".85"/>
+      <ellipse cx="70" cy="94" rx="5" ry="7" fill="#d89045" opacity=".85"/>
+      <ellipse cx="66" cy="112" rx="5" ry="6" fill="#d89045" opacity=".85"/>
+      <rect x="34" y="137" width="10" height="33" rx="5" fill="#f4c878"/>
+      <rect x="49" y="137" width="10" height="33" rx="5" fill="#f4c878"/>
+      <rect x="33" y="166" width="12" height="7" rx="3.5" fill="#6b4a2e"/>
+      <rect x="48" y="166" width="12" height="7" rx="3.5" fill="#6b4a2e"/>
+
+      <g class="giraffe-head">
+        <path d="M68 21 L66 10 M77 21 L78 10" fill="none" stroke="#c88a40" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="66" cy="9" r="3" fill="#7a4a2e"/><circle cx="78" cy="9" r="3" fill="#7a4a2e"/>
+        <ellipse cx="61" cy="28" rx="6" ry="3.5" fill="#e6a54e" transform="rotate(-32 61 28)"/>
+        <ellipse cx="79" cy="27" rx="17" ry="12" fill="#f2bf65"/>
+        <ellipse cx="92" cy="31" rx="10" ry="8" fill="#f8d79f"/>
+        <circle cx="83" cy="24" r="2.4" fill="#17342a"/><circle cx="84" cy="23" r=".8" fill="#fff"/>
+        <circle cx="97" cy="29" r="1.6" fill="#8b5a2b"/>
+        <path d="M89 36 Q94 40 99 36" fill="none" stroke="#8b5a2b" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+
+      <path d="M98 32 Q107 25 115 21" fill="none" stroke="#7a4a2e" stroke-width="3" stroke-linecap="round"/>
+      <path d="M103 24 Q111 16 118 18 Q113 26 103 24Z" fill="#5aa566"/>
+      <path d="M98 20 Q102 12 109 14 Q104 21 98 20Z" fill="#4a9a58"/>
+    </g>
+  </g>
+
+  <!-- ================= 片区 03：熊猫珍稀区 ================= -->
+  <g class="zone" data-zone="panda">
+    <path d="M 992 700 C 1042 658 1112 668 1136 722 C 1158 776 1140 844 1084 874 C 1022 900 966 878 948 822 C 932 770 946 730 992 700 Z" fill="#fce6d8" stroke="#cf6f44" stroke-width="3.5" filter="url(#softShadow)"/>
+    <path d="M 1002 716 C 1042 682 1104 688 1130 722" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+    <text x="970" y="726" font-size="12" font-weight="700" fill="#b36a38" letter-spacing="2">陆生动物区 · 03</text>
+    <circle cx="986" cy="756" r="20" fill="#cf6f44" filter="url(#tinyShadow)"/>
+    <text x="986" y="763" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">猫</text>
+    <text x="1014" y="764" font-size="23" font-weight="700" fill="#17342a">熊猫珍稀区</text>
+    <text x="986" y="790" font-size="13" fill="#6f5b49">大熊猫馆 · 小熊猫</text>
+    <text x="986" y="810" font-size="13" fill="#6f5b49">珍稀动物 · 科普点</text>
+
+    <!-- 大熊猫：坐着啃竹子 -->
+    <g transform="translate(1046,812) scale(0.74)">
+      <ellipse cx="58" cy="81" rx="46" ry="6" fill="#17342a" opacity=".1"/>
+      <g class="panda-bamboo">
+        <path d="M105 82 C107 58 105 32 109 8" fill="none" stroke="#5aa566" stroke-width="5" stroke-linecap="round"/>
+        <path d="M109 22 Q121 14 125 22 Q117 28 109 25Z" fill="#4f9a5e"/>
+        <path d="M106 39 Q94 31 89 39 Q97 45 105 43Z" fill="#62ad70"/>
+        <path d="M108 55 Q120 47 124 55 Q116 61 108 58Z" fill="#4f9a5e"/>
+        <path d="M108 70 Q99 64 94 70 Q100 75 107 74Z" fill="#62ad70"/>
+      </g>
+      <ellipse cx="34" cy="69" rx="15" ry="12" fill="#232b28"/>
+      <ellipse cx="78" cy="70" rx="15" ry="12" fill="#232b28"/>
+      <ellipse cx="56" cy="52" rx="33" ry="27" fill="#fff" stroke="#232b28" stroke-width="3"/>
+      <path d="M30 45 C18 49 15 58 20 63 C25 67 33 61 36 55" fill="#232b28"/>
+      <circle cx="54" cy="28" r="25" fill="#fff" stroke="#232b28" stroke-width="3"/>
+      <circle cx="35" cy="8" r="9" fill="#232b28"/><circle cx="73" cy="8" r="9" fill="#232b28"/>
+      <ellipse cx="44" cy="26" rx="7" ry="9" fill="#232b28" transform="rotate(-18 44 26)"/>
+      <ellipse cx="64" cy="26" rx="7" ry="9" fill="#232b28" transform="rotate(18 64 26)"/>
+      <circle cx="45" cy="24" r="2.7" fill="#fff"/><circle cx="63" cy="24" r="2.7" fill="#fff"/>
+      <circle cx="46" cy="25" r="1.4" fill="#17342a"/><circle cx="62" cy="25" r="1.4" fill="#17342a"/>
+      <ellipse cx="54" cy="35" rx="4" ry="3" fill="#232b28"/>
+      <path d="M50 40 Q54 44 58 40" fill="none" stroke="#232b28" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="36" cy="37" r="4" fill="#f3b6a4" opacity=".55"/><circle cx="72" cy="37" r="4" fill="#f3b6a4" opacity=".55"/>
+      <g class="panda-arm">
+        <path d="M78 44 C90 40 101 42 105 48 C108 54 96 58 82 54Z" fill="#232b28"/>
+        <circle cx="104" cy="47" r="4" fill="#3a4440"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= 片区 04：鸟禽湿地区 ================= -->
+  <g class="zone" data-zone="bird">
+    <path d="M 628 310 C 700 242 862 224 1000 248 C 1100 264 1160 318 1150 390 C 1140 462 1070 508 984 496 C 916 488 868 454 808 462 C 750 472 678 452 652 406 C 630 370 626 342 628 310 Z" fill="url(#birdGrad)" stroke="#3f8f63" stroke-width="3.5" filter="url(#softShadow)"/>
+    <path d="M 646 326 C 706 270 838 252 962 266" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <text x="774" y="300" font-size="12" font-weight="700" fill="#347a55" letter-spacing="2">鸟禽类 · 04</text>
+    <circle cx="750" cy="336" r="22" fill="#3f8f63" filter="url(#tinyShadow)"/>
+    <text x="750" y="343" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">鸟</text>
+    <text x="784" y="344" font-size="27" font-weight="700" fill="#17342a">鸟禽湿地区</text>
+    <text x="784" y="372" font-size="14" fill="#476356">水禽湖 · 鸟语林 · 鹦鹉苑</text>
+    <text x="784" y="393" font-size="14" fill="#476356">涉禽 · 猛禽 · 企鹅</text>
+
+    <!-- 远处飞鸟 -->
+    <g transform="translate(886,274)" fill="none" stroke="#5f9a7d" stroke-width="2" stroke-linecap="round">
+      <g class="bird-fly">
+        <path d="M0 0 Q6 -6 12 0 Q18 -6 24 0"/>
+        <circle cx="12" cy="1" r="1.6" fill="#5f9a7d" stroke="none"/>
+      </g>
+    </g>
+    <g transform="translate(926,262)" fill="none" stroke="#7bb093" stroke-width="1.7" stroke-linecap="round">
+      <g class="bird-fly" style="animation-delay:1.2s">
+        <path d="M0 0 Q5 -5 10 0 Q15 -5 20 0"/>
+      </g>
+    </g>
+
+    <!-- 开屏孔雀 -->
+    <g transform="translate(998,312) scale(0.9)">
+      <g class="peacock-fan">
+        <g transform="rotate(-64 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#3f9f74" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#6fc4b0"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(-48 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#46a87c" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#75c9b5"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(-32 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#4bb082" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#7fd0bc"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(-16 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#50b587" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#86d4c0"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(0 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#55b98b" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#8dd7c3"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(16 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#50b587" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#86d4c0"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(32 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#4bb082" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#7fd0bc"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(48 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#46a87c" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#75c9b5"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+        <g transform="rotate(64 65 115)"><path d="M65 115 L65 66" stroke="#2f8f63" stroke-width="3" stroke-linecap="round"/><ellipse cx="65" cy="54" rx="9.5" ry="14.5" fill="#3f9f74" stroke="#2c7a57" stroke-width="1.5"/><ellipse cx="65" cy="55" rx="5.5" ry="8.5" fill="#6fc4b0"/><circle cx="65" cy="55" r="3.6" fill="#2f6f9f"/><circle cx="65" cy="55" r="1.7" fill="#f5c451"/></g>
+      </g>
+      <path d="M58 126 L56 137 M72 126 L74 137" fill="none" stroke="#d39a43" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M53 138 L60 137 M71 137 L78 138" fill="none" stroke="#d39a43" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="65" cy="108" rx="17" ry="22" fill="#2e7fa9"/>
+      <ellipse cx="60" cy="111" rx="10" ry="14" fill="#256b90"/>
+      <path d="M58 103 q7 6 14 0 M57 111 q8 6 16 0" fill="none" stroke="#7cc4df" stroke-width="1.4" opacity=".65"/>
+      <g class="peacock-head">
+        <path d="M65 94 C64 80 64 68 65 61" fill="none" stroke="#2e7fa9" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="65" cy="57" r="10" fill="#2f85ae"/>
+        <path d="M65 57 L78 60 L65 64Z" fill="#e9ad47"/>
+        <circle cx="69" cy="55" r="2" fill="#fff"/><circle cx="70" cy="55" r="1" fill="#17342a"/>
+        <path d="M65 48 L61 40 M65 48 L65 38 M65 48 L69 40" fill="none" stroke="#3f8f63" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="61" cy="39" r="2" fill="#58b89a"/><circle cx="65" cy="37" r="2" fill="#58b89a"/><circle cx="69" cy="39" r="2" fill="#58b89a"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= 片区 05：两栖爬行区 ================= -->
+  <g class="zone" data-zone="amphibian">
+    <path d="M 768 548 C 805 512 908 512 944 546 C 970 578 956 620 906 634 C 852 648 800 632 778 604 C 758 578 754 562 768 548 Z" fill="#efe9fa" stroke="#7a63ad" stroke-width="3.5" filter="url(#softShadow)"/>
+    <circle cx="800" cy="543" r="15" fill="#7a63ad" filter="url(#tinyShadow)"/>
+    <text x="800" y="548" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">蛙</text>
+    <text x="822" y="549" font-size="18" font-weight="700" fill="#17342a">两栖爬行区</text>
+    <text x="790" y="571" font-size="11" fill="#5d5475">两栖爬行动物馆</text>
+
+    <!-- 青蛙：蹲在荷叶上蹦跳 -->
+    <g transform="translate(876,574) scale(0.7)">
+      <ellipse cx="40" cy="44" rx="31" ry="5.5" fill="#8ccf8a" opacity=".65"/>
+      <g class="frog-hop">
+        <ellipse cx="40" cy="41" rx="25" ry="4" fill="#17342a" opacity=".1"/>
+        <path d="M22 33 C12 34 10 42 14 45 C20 47 26 40 27 36Z" fill="#4e9c52"/>
+        <path d="M58 33 C68 34 70 42 66 45 C60 47 54 40 53 36Z" fill="#4e9c52"/>
+        <ellipse cx="40" cy="30" rx="22" ry="15" fill="#67b85e" stroke="#3e7f47" stroke-width="2.2"/>
+        <ellipse cx="40" cy="35" rx="14" ry="8" fill="#d8f0c4" opacity=".8"/>
+        <circle cx="31" cy="29" r="2.5" fill="#3e7f47" opacity=".55"/><circle cx="49" cy="31" r="3" fill="#3e7f47" opacity=".55"/>
+        <circle cx="25" cy="17" r="8" fill="#67b85e" stroke="#3e7f47" stroke-width="2"/>
+        <circle cx="55" cy="17" r="8" fill="#67b85e" stroke="#3e7f47" stroke-width="2"/>
+        <circle cx="25" cy="16" r="5" fill="#fff"/><circle cx="55" cy="16" r="5" fill="#fff"/>
+        <circle cx="26" cy="16" r="2.5" fill="#17342a"/><circle cx="54" cy="16" r="2.5" fill="#17342a"/>
+        <path d="M29 28 Q40 36 51 28" fill="none" stroke="#2f6539" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="20" cy="26" r="2.5" fill="#f4b3b3" opacity=".55"/><circle cx="60" cy="26" r="2.5" fill="#f4b3b3" opacity=".55"/>
+        <path d="M27 40 Q23 44 18 43 M53 40 Q57 44 62 43" fill="none" stroke="#3e7f47" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= 片区 06：水生动物区 ================= -->
+  <g class="zone" data-zone="aquatic">
+    <path d="M 778 694 C 820 666 872 674 894 710 C 916 752 902 812 858 836 C 812 860 770 834 755 792 C 742 750 750 714 778 694 Z" fill="url(#waterGrad)" stroke="#2f8fc0" stroke-width="3.5" filter="url(#softShadow)"/>
+    <circle cx="770" cy="714" r="16" fill="#2f8fc0" filter="url(#tinyShadow)"/>
+    <text x="770" y="720" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">鱼</text>
+    <text x="793" y="721" font-size="18" font-weight="700" fill="#17342a">水生动物区</text>
+    <text x="793" y="743" font-size="12" fill="#346d88">金鱼馆 · 观赏鱼</text>
+    <text x="793" y="761" font-size="12" fill="#346d88">园林水景</text>
+
+    <!-- 金鱼池与金鱼：摆尾游动 -->
+    <ellipse cx="820" cy="798" rx="56" ry="27" fill="url(#lakeGrad)" stroke="#6bb6d4" stroke-width="2"/>
+    <path d="M 782 818 Q 796 812 810 818 T 838 818 T 862 818" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <g transform="translate(788,786) scale(0.72)">
+      <g class="fish-swim">
+        <g class="fish-tail">
+          <path d="M30 25 C18 12 8 8 3 12 C9 20 9 30 3 38 C10 42 20 36 30 25Z" fill="#f08a3c" stroke="#c76527" stroke-width="1.5"/>
+          <path d="M22 17 Q16 25 22 33" fill="none" stroke="#ffd0a6" stroke-width="1.5"/>
+        </g>
+        <path d="M40 12 Q52 0 63 13" fill="#f6a352" stroke="#c76527" stroke-width="1.5"/>
+        <path d="M38 36 Q47 47 57 36" fill="#f6a352" stroke="#c76527" stroke-width="1.5"/>
+        <ellipse cx="49" cy="25" rx="30" ry="17" fill="url(#goldGrad)" stroke="#c76527" stroke-width="1.8"/>
+        <ellipse cx="52" cy="31" rx="20" ry="8" fill="#ffe3c2" opacity=".65"/>
+        <path d="M36 18 q5 5 0 10 M46 16 q5 5 0 10 M56 18 q5 5 0 10" fill="none" stroke="#ffd49d" stroke-width="1.5" opacity=".8"/>
+        <circle cx="66" cy="21" r="4.8" fill="#fff"/><circle cx="67" cy="21" r="2.4" fill="#17342a"/><circle cx="68" cy="20" r=".8" fill="#fff"/>
+        <path d="M76 27 q4 1 4 4" fill="none" stroke="#a85322" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M52 30 Q45 38 55 39 Q60 35 58 30Z" fill="#ffc27a" stroke="#c76527" stroke-width="1.2"/>
+      </g>
+      <g class="bubble"><circle cx="86" cy="18" r="3" fill="none" stroke="#8fd0ea" stroke-width="1.3"/></g>
+      <g class="bubble b2"><circle cx="89" cy="12" r="2" fill="none" stroke="#8fd0ea" stroke-width="1.2"/></g>
+      <g class="bubble b3"><circle cx="84" cy="8" r="1.5" fill="none" stroke="#8fd0ea" stroke-width="1.2"/></g>
+    </g>
+  </g>
+
+  <!-- ================= 片区 07：入口服务区 ================= -->
+  <g class="zone" data-zone="service">
+    <path d="M 1218 354 C 1264 340 1312 366 1330 424 C 1348 492 1346 640 1334 744 C 1322 828 1284 884 1236 878 C 1202 874 1190 806 1190 722 C 1190 642 1180 540 1190 464 C 1198 402 1204 364 1218 354 Z" fill="url(#serviceGrad)" stroke="#7c8794" stroke-width="2.5" stroke-dasharray="9 7" filter="url(#softShadow)"/>
+    <text x="1208" y="504" font-size="12" font-weight="700" fill="#6f7c85" letter-spacing="2">配套 · 05</text>
+    <circle cx="1222" cy="538" r="17" fill="#7c8794" filter="url(#tinyShadow)"/>
+    <text x="1222" y="544" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">门</text>
+    <text x="1244" y="545" font-size="16" font-weight="700" fill="#17342a">入口服务区</text>
+    <text x="1206" y="578" font-size="13" fill="#53656d">东一门 · 东二门</text>
+    <text x="1206" y="600" font-size="13" fill="#53656d">儿童科普乐园</text>
+    <text x="1206" y="622" font-size="13" fill="#53656d">游客服务 · 休憩</text>
+    <text x="1206" y="644" font-size="13" fill="#53656d">停车场 · 卫生间</text>
+
+    <!-- 游客中心小亭 -->
+    <g transform="translate(1226,706)">
+      <rect x="-21" y="-2" width="42" height="22" rx="3" fill="#ffffff" stroke="#9aa7ae" stroke-width="1.6"/>
+      <path d="M -28 -2 L 0 -20 L 28 -2 Z" fill="#93a1a8"/>
+      <rect x="-6" y="5" width="12" height="15" rx="2" fill="#dfe7ea"/>
+      <rect x="-15" y="4" width="6" height="6" rx="1" fill="#c3d0d6"/>
+      <rect x="9" y="4" width="6" height="6" rx="1" fill="#c3d0d6"/>
+      <text x="0" y="36" font-size="11" fill="#53656d" text-anchor="middle">游客中心</text>
+    </g>
+    <!-- 停车场 -->
+    <g transform="translate(1284,702)">
+      <rect x="-14" y="-16" width="28" height="28" rx="7" fill="#2f7fb5"/>
+      <text x="0" y="6" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">P</text>
+      <text x="0" y="30" font-size="11" fill="#53656d" text-anchor="middle">停车场</text>
+    </g>
+    <!-- 休憩亭 -->
+    <g transform="translate(1252,806)">
+      <path d="M -24 0 Q 0 -22 24 0 Z" fill="#b9c3bd"/>
+      <rect x="-2.5" y="-10" width="5" height="10" fill="#9aa7ae"/>
+      <path d="M -14 0 L -14 14 M 14 0 L 14 14" stroke="#9aa7ae" stroke-width="3" stroke-linecap="round"/>
+      <rect x="-15" y="9" width="30" height="5" rx="2.5" fill="#c9b79a"/>
+      <text x="0" y="30" font-size="11" fill="#53656d" text-anchor="middle">休憩亭</text>
+    </g>
+  </g>
+
+  <!-- ================= 水禽湖（覆于鸟禽区之上） ================= -->
+  <g id="lake">
+    <ellipse cx="690" cy="418" rx="58" ry="26" fill="url(#lakeGrad)" stroke="#68b4d2" stroke-width="2.5"/>
+    <path d="M 646 432 Q 660 426 674 432 T 702 432 T 730 432" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" opacity=".8" class="water-shine"/>
+    <text x="640" y="430" font-size="12" font-weight="700" fill="#1f6480">水禽湖</text>
+    <g transform="translate(702,394) scale(0.76)">
+      <g class="swan">
+        <ellipse cx="22" cy="26" rx="16" ry="8" fill="#ffffff" stroke="#b9d4df" stroke-width="1.2"/>
+        <path d="M12 22 C5 18 6 10 12 6 C16 3 20 6 18 10" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="17" cy="7" r="4" fill="#ffffff" stroke="#b9d4df" stroke-width="1"/>
+        <path d="M21 7 L27 8 L21 10Z" fill="#e98f3a"/>
+        <circle cx="18" cy="6.5" r="1" fill="#17342a"/>
+        <path d="M10 29 Q22 34 35 29" fill="none" stroke="#dff2fa" stroke-width="1.5" opacity=".9"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ================= 东侧入口桥与门 ================= -->
+  <g id="east-gates">
+    <g fill="none" stroke-linecap="round">
+      <path d="M 1296 372 L 1452 372" stroke="#d9c39a" stroke-width="20"/>
+      <path d="M 1296 372 L 1452 372" stroke="#f9edd3" stroke-width="14"/>
+      <path d="M 1318 362 L 1318 382 M 1408 362 L 1408 382" stroke="#c8ae82" stroke-width="3"/>
+      <path d="M 1276 868 L 1414 868" stroke="#d9c39a" stroke-width="20"/>
+      <path d="M 1276 868 L 1414 868" stroke="#f9edd3" stroke-width="14"/>
+      <path d="M 1300 858 L 1300 878 M 1372 858 L 1372 878" stroke="#c8ae82" stroke-width="3"/>
+    </g>
+    <g filter="url(#pillShadow)">
+      <rect x="1448" y="356" width="80" height="32" rx="16" fill="#17342a"/>
+      <text x="1488" y="377" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">东一门</text>
+      <rect x="1414" y="852" width="80" height="32" rx="16" fill="#17342a"/>
+      <text x="1454" y="873" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">东二门</text>
+    </g>
+  </g>
+
+  <!-- 西门 -->
+  <g id="west-gate" filter="url(#pillShadow)">
+    <rect x="30" y="313" width="76" height="34" rx="17" fill="#17342a"/>
+    <text x="68" y="335" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">西门</text>
+  </g>
+
+  <!-- ================= 顶部标题与图例 ================= -->
+  <text x="70" y="46" font-size="12" font-weight="700" fill="#1f6b48" letter-spacing="4">CHONGQING ZOO · SMART TOUR PLATFORM</text>
+  <text x="68" y="88" font-size="43" font-weight="700" fill="#17342a" class="serif" letter-spacing="2">重庆动物园 · 智能游览平台</text>
+  <text x="72" y="120" font-size="15" fill="#5d7268" letter-spacing="1">四大动物板块 · 园路与水系清晰串联 · 点击片区可查看更细致的动物分类</text>
+
+  <g id="legend" filter="url(#pillShadow)">
+    <rect x="862" y="34" width="668" height="62" rx="18" fill="#ffffff" stroke="#d6e2d7" stroke-width="1.5"/>
+    <text x="884" y="70" font-size="12" fill="#8a9a92" letter-spacing="1">板块</text>
+    <g transform="translate(936,58)" font-size="14" fill="#42584d">
+      <circle cx="0" cy="0" r="7" fill="#d9773c"/><text x="14" y="5">陆生动物</text>
+      <circle cx="112" cy="0" r="7" fill="#2f8fc0"/><text x="126" y="5">水生动物</text>
+      <circle cx="228" cy="0" r="7" fill="#7a63ad"/><text x="242" y="5">两栖爬行</text>
+      <circle cx="340" cy="0" r="7" fill="#3f8f63"/><text x="354" y="5">鸟禽类</text>
+      <circle cx="450" cy="0" r="7" fill="#7c8794"/><text x="464" y="5">入口服务</text>
+    </g>
+    <g transform="translate(936,82)" font-size="12" fill="#6c7e74">
+      <rect x="-2" y="-6" width="34" height="10" rx="5" fill="#f9edd3" stroke="#d9c39a" stroke-width="1.2"/>
+      <text x="42" y="3">园路游线</text>
+      <rect x="116" y="-6" width="34" height="10" rx="5" fill="#bfe3f1"/>
+      <text x="160" y="3">桃花溪水系</text>
+      <circle cx="266" cy="-1" r="6" fill="#fdf3e3" stroke="#d9c39a" stroke-width="1.2"/>
+      <text x="280" y="3">各片区可点击查看细分动物</text>
+    </g>
+  </g>
+
+  <!-- 指南针 -->
+  <g transform="translate(1522,196)">
+    <circle cx="0" cy="0" r="26" fill="#ffffff" stroke="#cdd9cf" stroke-width="2" filter="url(#tinyShadow)"/>
+    <path d="M 0 -17 L 7 8 L 0 3 L -7 8 Z" fill="#1f6b48"/>
+    <text x="0" y="-34" font-size="12" font-weight="700" fill="#1f6b48" text-anchor="middle">N</text>
+  </g>
+
+  <!-- ================= 底部说明 ================= -->
+  <g id="footer">
+    <g transform="translate(80,1010)">
+      <rect x="0" y="-7" width="36" height="12" rx="6" fill="#f9edd3" stroke="#d9c39a" stroke-width="1.4"/>
+      <text x="46" y="3" font-size="13" fill="#62766c">主游线 / 次游线</text>
+      <rect x="206" y="-7" width="36" height="12" rx="6" fill="#bfe3f1"/>
+      <text x="252" y="3" font-size="13" fill="#62766c">桃花溪水系</text>
+      <rect x="362" y="-7" width="36" height="12" rx="6" fill="#e9f4e2" stroke="#b7cfb8" stroke-width="1.2"/>
+      <text x="408" y="3" font-size="13" fill="#62766c">园区绿地</text>
+      <circle cx="516" cy="-1" r="6" fill="#ffffff" stroke="#c9d8ca" stroke-width="1.2"/>
+      <text x="530" y="3" font-size="13" fill="#62766c">园区景点</text>
+    </g>
+    <text x="80" y="1050" font-size="12.5" fill="#7b8b83">说明：本图为导览示意全景，片区边界、道路与比例经过简化，不代表精确测绘；园区东侧临桃花溪，西侧接大渡口方向，东北连石坪桥、东邻杨家坪；动物插画为科普示意，场馆开放与动物展示以现场实际情况为准。</text>
+    <text x="1520" y="1078" font-size="12.5" fill="#7b8b83" text-anchor="end">依据重庆动物园官方导览图整理绘制</text>
+  </g>
+</svg>
+      </section>
+      <aside class="detail-panel" id="panel" aria-live="polite">
+        <div class="detail-inner" id="detailInner"></div>
+      </aside>
+    </div>
+
+    <p class="note">说明：本图为导览示意全景，片区边界、道路与比例经过简化，不代表精确测绘；园区东侧临桃花溪，西侧接大渡口方向，东北连石坪桥、东邻杨家坪。动物插画与动画为科普示意，场馆开放与动物展示以现场实际情况为准；底图关系依据重庆动物园官方导览图整理绘制。</p>
+  </div>
+
+  <div id="tip" role="tooltip"></div>
+
+  <script>
+  (function () {
+    var ZONES = [
+      {
+        id: 'primate', no: '01', glyph: '灵', name: '灵长猛兽区', color: '#d9773c',
+        group: '陆生动物区 · 01',
+        crumb: ['全园导览', '陆生动物', '灵长猛兽区'],
+        intro: '位于园区西北侧，主游线自西门进入后首先经过这里，串联灵长类馆群与猛兽山丘，是重庆动物园人气最高的经典游览区之一。',
+        subs: [
+          {
+            name: '灵长类馆群', desc: '看灵长类的攀爬、取食与社群互动', x: 300, y: 510, r: 30,
+            items: [
+              { name: '猴馆', desc: '猕猴等猴群攀爬跳跃，群体内等级关系明显' },
+              { name: '猩猩馆', desc: '黑猩猩、红毛猩猩，表情与使用工具的行为丰富' },
+              { name: '金丝猴馆', desc: '川金丝猴仰鼻蓝面，耐寒的珍稀灵长类' }
+            ]
+          },
+          {
+            name: '猛兽山丘', desc: '虎、狮、熊的力量与领地展示', x: 452, y: 530, r: 30,
+            items: [
+              { name: '虎山', desc: '华南虎、东北虎，独居猫科，善于游泳' },
+              { name: '狮馆', desc: '非洲狮，少有的群居大型猫科动物' },
+              { name: '熊山', desc: '熊类杂食，嗅觉灵敏，冬季可休眠' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'herbivore', no: '02', glyph: '草', name: '草食动物区', color: '#d9773c',
+        group: '陆生动物区 · 02',
+        crumb: ['全园导览', '陆生动物', '草食动物区'],
+        intro: '位于园区西南侧，沿南侧主路展开，集中展示体型差异明显的草食动物：从高大的长颈鹿到温和的羊驼都能在这里观察。',
+        subs: [
+          {
+            name: '大型草食动物', desc: '长颈鹿、大象、河马与犀牛', x: 644, y: 792, r: 30,
+            items: [
+              { name: '长颈鹿', desc: '陆上最高的动物，长舌可卷食高处树叶' },
+              { name: '亚洲象', desc: '象鼻灵活，母系群居，家族观念强' },
+              { name: '河马', desc: '半水生，皮肤分泌“防晒”黏液，白天多泡水' },
+              { name: '犀牛', desc: '皮厚角坚，喜欢泥浴降温驱虫' }
+            ]
+          },
+          {
+            name: '中小型草食动物', desc: '斑马、羊驼与鹿苑', x: 410, y: 794, r: 30,
+            items: [
+              { name: '斑马', desc: '黑白条纹具个体识别作用，群体警戒性强' },
+              { name: '羊驼', desc: '原产南美，性情温和，群居且胆小' },
+              { name: '鹿苑', desc: '鹿类警觉灵敏，雄鹿多具分枝的角' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'panda', no: '03', glyph: '猫', name: '熊猫珍稀区', color: '#cf6f44',
+        group: '陆生动物区 · 03',
+        crumb: ['全园导览', '陆生动物', '熊猫珍稀区'],
+        intro: '位于园区中东侧，是重庆动物园的明星展区，以大熊猫馆为核心，同时集中展示小熊猫等珍稀动物，并设有科普展示点。',
+        subs: [
+          {
+            name: '明星物种', desc: '大熊猫与小熊猫', x: 1090, y: 846, r: 30,
+            items: [
+              { name: '大熊猫馆', desc: '国宝大熊猫，以竹类为主食，园区人气担当' },
+              { name: '小熊猫', desc: '红棕色被毛、尾具环纹，喜食竹叶与果实' }
+            ]
+          },
+          {
+            name: '珍稀动物与科普', desc: '羚牛等珍稀动物与科普展示', x: 1112, y: 760, r: 26,
+            items: [
+              { name: '羚牛', desc: '高山草食动物，国家一级保护，善于攀岩' },
+              { name: '珍稀动物科普点', desc: '通过图文与标本介绍珍稀物种的保护现状' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'bird', no: '04', glyph: '鸟', name: '鸟禽湿地区', color: '#3f8f63',
+        group: '鸟禽类 · 04',
+        crumb: ['全园导览', '鸟禽类', '鸟禽湿地区'],
+        intro: '以水禽湖为核心，串联鸟语林、鹦鹉苑与涉禽、猛禽观察点，是园内水景与观鸟体验最集中的区域。',
+        subs: [
+          {
+            name: '水禽湖', desc: '天鹅、雁鸭与鹈鹕的水面舞台', x: 690, y: 418, r: 28,
+            items: [
+              { name: '天鹅', desc: '体态优雅，游弋时颈部挺直，配对关系稳定' },
+              { name: '雁鸭类', desc: '擅长飞行与迁徙的水鸟，群体活动' },
+              { name: '鹈鹕', desc: '大嘴带喉囊，常集体合作捕鱼' }
+            ]
+          },
+          {
+            name: '鸟语林与孔雀', desc: '孔雀开屏、鹦鹉与涉禽', x: 1050, y: 396, r: 30,
+            items: [
+              { name: '蓝孔雀', desc: '雄鸟尾上覆羽形成华丽尾屏，求偶时开屏' },
+              { name: '鹦鹉苑', desc: '鹦鹉喙部强劲，部分种类善于模仿声音' },
+              { name: '涉禽', desc: '长腿长喙，在浅水边觅食鱼虾与昆虫' }
+            ]
+          },
+          {
+            name: '猛禽与企鹅', desc: '天空猎手与耐寒海鸟', x: 916, y: 444, r: 28,
+            items: [
+              { name: '猛禽', desc: '鹰、隼等，视力敏锐，俯冲捕猎' },
+              { name: '企鹅', desc: '耐寒海鸟，翅膀演化成鳍状，游泳迅速' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'amphibian', no: '05', glyph: '蛙', name: '两栖爬行区', color: '#7a63ad',
+        group: '两栖爬行 · 05',
+        crumb: ['全园导览', '两栖爬行', '两栖爬行区'],
+        intro: '位于园区中心的两栖爬行动物馆，集中展示变温动物如何适应水陆两种环境，是理解“两栖”与“爬行”区别的好去处。',
+        subs: [
+          {
+            name: '两栖类', desc: '大鲵、蛙类与蟾蜍', x: 820, y: 602, r: 23,
+            items: [
+              { name: '大鲵', desc: '俗称娃娃鱼，国家二级保护，夜行性' },
+              { name: '蛙类', desc: '皮肤湿润，后肢发达，善于跳跃' },
+              { name: '蟾蜍', desc: '皮肤粗糙耐旱，大量捕食害虫' }
+            ]
+          },
+          {
+            name: '爬行类', desc: '蛇、蜥蜴、龟鳖与鳄', x: 884, y: 598, r: 23,
+            items: [
+              { name: '蛇类', desc: '无足爬行，定期蜕皮，部分具毒' },
+              { name: '蜥蜴', desc: '部分种类遇险可断尾求生' },
+              { name: '龟鳖', desc: '背甲护体，寿命长，行动缓慢' },
+              { name: '鳄', desc: '水陆两栖的伏击型猛兽，咬合力强' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'aquatic', no: '06', glyph: '鱼', name: '水生动物区', color: '#2f8fc0',
+        group: '水生动物 · 06',
+        crumb: ['全园导览', '水生动物', '水生动物区'],
+        intro: '以金鱼馆与园林水景为核心，是重庆动物园历史最悠久的特色展区之一（金鱼馆始建于 1962 年），观赏鱼与园林水池相映成趣。',
+        subs: [
+          {
+            name: '金鱼馆', desc: '传统名贵金鱼与锦鲤', x: 822, y: 798, r: 28,
+            items: [
+              { name: '名贵金鱼', desc: '龙睛、狮头等传统品种，色彩与体态多样' },
+              { name: '锦鲤', desc: '色彩斑斓的大型观赏鱼，寓意吉祥' }
+            ]
+          },
+          {
+            name: '观赏鱼与水景', desc: '热带鱼与园林水池', x: 872, y: 768, r: 22,
+            items: [
+              { name: '热带鱼', desc: '色彩鲜艳，多分布于温暖水域' },
+              { name: '园林水景', desc: '金鱼池、假山与亲水步道构成经典园林景观' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'service', no: '07', glyph: '门', name: '入口服务区', color: '#7c8794',
+        group: '配套服务 · 07',
+        crumb: ['全园导览', '配套服务', '入口服务区'],
+        intro: '位于园区东侧的入口与配套服务带，经跨桃花溪的桥连接东一门、东二门，集中游客中心、儿童科普乐园、停车场与休憩设施。',
+        subs: [
+          {
+            name: '东入口与门区', desc: '东一门、东二门跨溪入园', x: 1292, y: 402, r: 24,
+            items: [
+              { name: '东一门', desc: '东北侧主入口，经桥跨桃花溪进入园区主游线' },
+              { name: '东二门', desc: '东南侧入口，邻近停车场与熊猫珍稀区' }
+            ]
+          },
+          {
+            name: '服务与停车', desc: '游客中心、科普乐园与休憩点', x: 1256, y: 738, r: 30,
+            items: [
+              { name: '游客中心', desc: '咨询、寄存与导览服务' },
+              { name: '儿童科普乐园', desc: '亲子互动与自然科普活动场地' },
+              { name: '停车场', desc: '自驾游客停车区，近东二门' },
+              { name: '休憩亭', desc: '长廊座椅与遮阴休憩空间' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    var workspace = document.getElementById('workspace');
+    var panel = document.getElementById('panel');
+    var detailInner = document.getElementById('detailInner');
+    var chipsBox = document.getElementById('chips');
+    var tip = document.getElementById('tip');
+    var svg = document.querySelector('.map-card svg');
+    var zoneEls = Array.prototype.slice.call(svg.querySelectorAll('[data-zone]'));
+    var activeZone = null;
+    var ring = null;
+
+    function zoneById(id) {
+      for (var i = 0; i < ZONES.length; i++) if (ZONES[i].id === id) return ZONES[i];
+      return null;
+    }
+
+    /* ---------- 顶部片区按钮 ---------- */
+    ZONES.forEach(function (z) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.style.setProperty('--c', z.color);
+      b.dataset.zoneBtn = z.id;
+      b.setAttribute('role', 'tab');
+      b.innerHTML = '<span class="dot"></span><span class="no">' + z.no + '</span>' + z.name;
+      b.addEventListener('click', function () {
+        if (activeZone === z.id) return;
+        openZone(z.id);
+      });
+      chipsBox.appendChild(b);
+    });
+
+    /* ---------- 地图定位光圈 ---------- */
+    function ensureRing() {
+      if (ring) return ring;
+      ring = document.createElementNS(SVG_NS, 'g');
+      ring.setAttribute('id', 'subRing');
+      ring.style.display = 'none';
+      var fillC = document.createElementNS(SVG_NS, 'circle');
+      fillC.setAttribute('class', 'ring-fill');
+      var pulse = document.createElementNS(SVG_NS, 'circle');
+      pulse.setAttribute('class', 'ring-pulse');
+      pulse.setAttribute('fill', 'none');
+      var rot = document.createElementNS(SVG_NS, 'circle');
+      rot.setAttribute('class', 'ring-rot');
+      rot.setAttribute('fill', 'none');
+      rot.setAttribute('stroke-dasharray', '10 9');
+      var lblBg = document.createElementNS(SVG_NS, 'rect');
+      lblBg.setAttribute('class', 'ring-bg');
+      lblBg.setAttribute('rx', '14');
+      lblBg.setAttribute('height', '28');
+      lblBg.setAttribute('fill', '#ffffff');
+      var lblTx = document.createElementNS(SVG_NS, 'text');
+      lblTx.setAttribute('class', 'ring-tx');
+      lblTx.setAttribute('text-anchor', 'middle');
+      lblTx.setAttribute('font-size', '13');
+      lblTx.setAttribute('font-weight', '700');
+      ring.appendChild(fillC);
+      ring.appendChild(pulse);
+      ring.appendChild(rot);
+      ring.appendChild(lblBg);
+      ring.appendChild(lblTx);
+      svg.appendChild(ring);
+      return ring;
+    }
+
+    function showRing(x, y, r, label, color) {
+      var g = ensureRing();
+      g.style.display = 'none';
+      var fillC = g.querySelector('.ring-fill');
+      var pulse = g.querySelector('.ring-pulse');
+      var rot = g.querySelector('.ring-rot');
+      [fillC, pulse, rot].forEach(function (c) {
+        c.setAttribute('r', r);
+        c.setAttribute('stroke', color);
+      });
+      fillC.setAttribute('fill', color);
+      fillC.setAttribute('opacity', '.16');
+      pulse.setAttribute('stroke-width', '2.4');
+      rot.setAttribute('stroke-width', '2.6');
+
+      var w = label.length * 13.5 + 26;
+      var lblBg = g.querySelector('.ring-bg');
+      lblBg.setAttribute('x', -w / 2);
+      lblBg.setAttribute('y', -(r + 44));
+      lblBg.setAttribute('width', w);
+      lblBg.setAttribute('stroke', color);
+      lblBg.setAttribute('stroke-width', '1.6');
+      var lblTx = g.querySelector('.ring-tx');
+      lblTx.setAttribute('x', 0);
+      lblTx.setAttribute('y', -(r + 25));
+      lblTx.setAttribute('fill', color);
+      lblTx.textContent = label;
+      g.setAttribute('transform', 'translate(' + x + ',' + y + ')');
+      requestAnimationFrame(function () { g.style.display = ''; });
+    }
+
+    function hideRing() { if (ring) ring.style.display = 'none'; }
+
+    /* ---------- 渲染右侧细分面板 ---------- */
+    function esc(s) {
+      return String(s).replace(/[&<>"]/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+      });
+    }
+
+    function renderZone(z) {
+      var html = '';
+      var crumb = z.crumb.map(function (c, i) {
+        var safe = esc(c);
+        return i === z.crumb.length - 1 ? '<b>' + safe + '</b>' : safe + ' <i>/</i> ';
+      }).join('');
+      html += '<div class="p-crumb">' + crumb + '</div>';
+      html += '<div class="p-head">';
+      html += '  <span class="p-badge">' + esc(z.glyph) + '</span>';
+      html += '  <div class="t"><p class="p-tag">' + esc(z.group) + '</p><h2>' + esc(z.name) + '</h2></div>';
+      html += '  <button class="p-close" type="button" aria-label="收起细分面板">×</button>';
+      html += '</div>';
+      html += '<p class="p-intro">' + esc(z.intro) + '</p>';
+      html += '<div class="p-sec"><h3>动物细分 · ' + z.subs.length + ' 类</h3><span>点击卡片可在地图定位</span></div>';
+      html += '<div class="sub-list">';
+      z.subs.forEach(function (sub, si) {
+        html += '<button class="sub-card" type="button" data-si="' + si + '">';
+        html += '  <div class="sub-top"><span class="sub-idx">' + (si + 1 < 10 ? '0' : '') + (si + 1) + '</span>';
+        html += '    <h4>' + esc(sub.name) + '</h4><span class="sub-loc">地图定位</span></div>';
+        html += '  <p class="sub-desc">' + esc(sub.desc) + '</p>';
+        html += '  <ul class="animals">';
+        sub.items.forEach(function (it) {
+          html += '<li><span class="an-name">' + esc(it.name) + '</span><span class="an-desc">' + esc(it.desc) + '</span></li>';
+        });
+        html += '  </ul>';
+        html += '</button>';
+      });
+      html += '</div>';
+      html += '<p class="p-foot">可在左侧地图上直接点击其他片区切换；定位光圈仅为示意位置，场馆以现场导览为准。</p>';
+      detailInner.innerHTML = html;
+      detailInner.style.setProperty('--zc', z.color);
+      detailInner.parentNode.style.setProperty('--zc', z.color);
+
+      var closeBtn = detailInner.querySelector('.p-close');
+      if (closeBtn) closeBtn.addEventListener('click', closePanel);
+      var cards = detailInner.querySelectorAll('.sub-card');
+      Array.prototype.forEach.call(cards, function (card) {
+        card.addEventListener('click', function () {
+          var si = parseInt(card.dataset.si, 10);
+          locateSub(z, si, card);
+        });
+      });
+      detailInner.scrollTop = 0;
+    }
+
+    function locateSub(z, si, card) {
+      var sub = z.subs[si];
+      var cards = detailInner.querySelectorAll('.sub-card');
+      Array.prototype.forEach.call(cards, function (c) { c.classList.toggle('active', c === card); });
+      showRing(sub.x, sub.y, sub.r || 28, sub.name, z.color);
+    }
+
+    function setSvgState(id) {
+      zoneEls.forEach(function (el) {
+        var on = el.dataset.zone === id;
+        el.classList.toggle('is-active', on);
+        el.classList.toggle('is-dim', !!id && !on);
+      });
+    }
+
+    function setChips(id) {
+      var chips = chipsBox.querySelectorAll('.chip');
+      Array.prototype.forEach.call(chips, function (c) {
+        var on = c.dataset.zoneBtn === id;
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+
+    function openZone(id) {
+      var z = zoneById(id);
+      if (!z) return;
+      activeZone = id;
+      hideRing();
+      renderZone(z);
+      setSvgState(id);
+      setChips(id);
+      workspace.classList.add('open');
+      if (window.matchMedia('(max-width: 1080px)').matches) {
+        setTimeout(function () {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 80);
+      }
+    }
+
+    function closePanel() {
+      activeZone = null;
+      workspace.classList.remove('open');
+      setSvgState(null);
+      setChips(null);
+      hideRing();
+    }
+
+    /* ---------- 地图片区点击 ---------- */
+    zoneEls.forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openZone(el.dataset.zone);
+      });
+      el.addEventListener('mouseenter', function () { showTip(el.dataset.zone); });
+      el.addEventListener('mousemove', moveTip);
+      el.addEventListener('mouseleave', hideTip);
+    });
+
+    /* ---------- 悬停提示 ---------- */
+    function showTip(id) {
+      var z = zoneById(id);
+      if (!z) return;
+      tip.innerHTML = '<b>' + esc(z.name) + '</b><span>' + z.subs.length + ' 个细分分类 · 点击查看动物列表</span>';
+      tip.style.opacity = '1';
+    }
+    function moveTip(e) {
+      var x = e.clientX + 16, y = e.clientY + 18;
+      var w = tip.offsetWidth || 200, h = tip.offsetHeight || 54;
+      if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
+      if (y + h > window.innerHeight - 8) y = e.clientY - h - 14;
+      tip.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
+    function hideTip() {
+      tip.style.opacity = '0';
+      tip.style.transform = 'translate(-999px,-999px)';
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && activeZone) closePanel();
+    });
+  })();
+  </script>
+</body>
+</html>

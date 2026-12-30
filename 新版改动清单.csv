@@ -1,0 +1,33 @@
+﻿路径,操作
+index.html,更新
+styles.css,更新
+app.js,更新
+catalog.js,更新
+data.js,更新
+overview-animals.js,更新
+overview-buildings-2.js,更新
+overview-buildings-3.js,更新
+plans.js,新增
+supplement.js,更新
+guide-scenes\23.js,新增
+guide-scenes\24.js,新增
+guide-media\aquatic-mobile.svg,新增
+guide-media\aquatic.svg,新增
+guide-media\herbivore-mobile.svg,新增
+guide-media\herbivore.svg,新增
+guide-media\panda-mobile.svg,新增
+guide-media\panda.svg,新增
+guide-media\park.svg,更新
+guide-media\primates-mobile.svg,新增
+guide-media\primates.svg,新增
+guide-media\reptile-mobile.svg,新增
+guide-media\reptile.svg,新增
+guide-media\wetland-mobile.svg,新增
+guide-media\wetland.svg,新增
+whaleShark.png,从导览移除，备份保留
+koi.png,从导览移除，备份保留
+review.svg,从导览移除，备份保留
+review-mobile.svg,从导览移除，备份保留
+小层次/23 大象园,新增工程和图片
+小层次/24 长颈鹿馆,新增工程和图片
+小层次/00 动物馆图集.html,新增两馆图集条目

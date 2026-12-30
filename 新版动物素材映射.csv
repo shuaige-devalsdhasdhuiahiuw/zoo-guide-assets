@@ -1,0 +1,30 @@
+﻿分区,分馆,动物,昵称,场景,页面,图片,网页模型,Blender工程相对路径,环境,习性,科普,录音
+鸟禽湿地区,企鹅冰湾,企鹅,雪豆,企鹅冰湾,index.html#wetland/penguin,guide-media/企鹅.png,guide-scenes/02.js,02 企鹅冰湾\02 企鹅冰湾.blend,冰洞与浮冰,伏在冰面或潜入水中,看点 · 浮冰间游动的企鹅,无
+鸟禽湿地区,孔雀园,孔雀,青翎,孔雀园,index.html#wetland/peacock,guide-media/孔雀.png,guide-scenes/04.js,04 孔雀园\04 孔雀园.blend,林间草地与横枝,开屏、觅食或停栖,看点 · 横枝上的白孔雀,guide-media/peacock.ogg
+鸟禽湿地区,金刚鹦鹉馆,金刚鹦鹉,彩云,金刚鹦鹉馆,index.html#wetland/macaw,guide-media/鹦鹉.png,guide-scenes/14.js,14 金刚鹦鹉馆\14 金刚鹦鹉馆.blend,林木与吊桥,栖枝、飞行和进食,看点 · 果盘旁的鹦鹉,无
+鸟禽湿地区,金雕岩岭,金雕,凌风,金雕岩岭,index.html#wetland/eagle,guide-media/金雕.png,guide-scenes/01.js,01 金雕岩岭\01 金雕岩岭.blend,山脊与石柱,一只展翼，一只停栖,看点 · 木桩围绳后的山脊,无
+两栖爬行区,鳄鱼池,鳄鱼,石头,鳄鱼池,index.html#reptile/croc,guide-media/鳄鱼.png,guide-scenes/19.js,19 鳄鱼池\19 鳄鱼池.blend,水道与岩台,游动或张口晒背,看点 · 照明灯下的岩台,无
+两栖爬行区,大鳄龟潭,大鳄龟,山甲,大鳄龟潭,index.html#reptile/turtle,guide-media/鳄龟.png,guide-scenes/12.js,12 大鳄龟潭\12 大鳄龟潭.blend,浅水与枯枝,伏在水中或停在岩台,看点 · 沿脊背隆起的盾甲,无
+两栖爬行区,蟒蛇馆,蟒蛇,藤藤,蟒蛇馆,index.html#reptile/python,guide-media/蛇.png,guide-scenes/22.js,22 蟒蛇馆\22 蟒蛇馆.blend,蕨类、斜枝与小水潭,在展箱内盘绕,看点 · 落叶间的花纹,无
+水景湖,天鹅湾,天鹅,云绒,天鹅湾,index.html#aquatic/swan,guide-media/天鹅.png,guide-scenes/16.js,16 水禽湖\16 水禽湖.blend,湖岸与木栈桥,在水面游动、岸边停留,看点 · 两只黑天鹅和两只白天鹅,无
+水景湖,鹈鹕滩,鹈鹕,小舟,鹈鹕滩,index.html#aquatic/pelican,guide-media/鹈鹕.png,guide-scenes/17.js,17 鹈鹕滩\17 鹈鹕滩.blend,湖面与岩滩,游水、停栖和展翼,看点 · 岩石上的鹈鹕,无
+水景湖,火烈鸟湾,火烈鸟,绯羽,火烈鸟湾,index.html#aquatic/flamingo,guide-media/火烈鸟.png,guide-scenes/13.js,13 火烈鸟湾\13 火烈鸟湾.blend,红土浅滩与巢丘,低头觅食，展开双翼,看点 · 五只鸟的不同姿态,无
+水景湖,白鹭洲,白鹭,飞雪,白鹭洲,index.html#aquatic/egret,guide-media/白鹭.png,guide-scenes/07.js,07 白鹭洲\07 白鹭洲.blend,浅水、鸟巢与竹丛,展翼、涉水与停栖,看点 · 水中的小鱼,无
+熊猫珍稀区,大熊猫馆,大熊猫,竹圆,林间草坡,index.html#panda/giant,guide-media/熊猫.png,panda-meadow.js,熊猫园\Panda_Meadow.blend,竹林、山洞与原木栖架,爱攀爬，在木台上休息,食物 · 竹子（场景所示）,guide-media/bleat.wav | guide-media/chirp.wav
+熊猫珍稀区,大熊猫馆,大熊猫,竹圆,熊猫花园,index.html#panda/giant/Panda_Garden,guide-media/熊猫.png,guide-scenes/Panda_Garden.js,熊猫园\Panda_Garden.blend,竹林、山洞与原木栖架,爱攀爬，在木台上休息,食物 · 竹子（场景所示）,guide-media/bleat.wav | guide-media/chirp.wav
+熊猫珍稀区,小熊猫馆,小熊猫,栗尾,小熊猫馆,index.html#panda/red,guide-media/小熊猫.png,red-forest.js,10 小熊猫林\10 小熊猫林.blend,林地、树屋与栖架,善于攀爬，用长尾保持平衡,看点 · 尾巴有环状花纹,guide-media/red.ogg
+草食动物区,大象园,大象,阿满,大象园,index.html#herbivore/elephant,guide-media/大象.png,guide-scenes/23.js,23 大象园\23 大象园.blend,疏林、岩坡与水塘,群体生活，善用长鼻,看点 · 伸鼻饮水的成年象,guide-media/elephant.ogg
+草食动物区,长颈鹿馆,长颈鹿,高高,长颈鹿馆,index.html#herbivore/giraffe,guide-media/长颈鹿.png,guide-scenes/24.js,24 长颈鹿馆\24 长颈鹿馆.blend,草场与高架食篮,用长颈取食高处树叶,看点 · 从颈部延伸到躯干的网纹,无
+草食动物区,犀牛泥塘,犀牛,厚朴,犀牛泥塘,index.html#herbivore/rhino,guide-media/犀牛.png,guide-scenes/09.js,09 犀牛泥塘\09 犀牛泥塘.blend,泥塘、石块与木桩,泥浴可降温、驱赶蚊虫,看点 · 卧在泥里的犀牛,无
+草食动物区,鹿苑,鹿,小禾,鹿苑,index.html#herbivore/deer,guide-media/鹿.png,guide-scenes/15.js,15 鹿苑\15 鹿苑.blend,草地与绿岛,低头觅食或卧地休息,看点 · 雄鹿和幼鹿,无
+草食动物区,袋鼠园,袋鼠,跃跃,袋鼠园,index.html#herbivore/roo,guide-media/袋鼠.png,guide-scenes/06.js,06 袋鼠园\06 袋鼠园.blend,草场与木棚,低头、跳跃或停留,看点 · 腾空的袋鼠,无
+草食动物区,河马馆,河马,泡泡,河马馆,index.html#herbivore/hippo,guide-media/河马.png,guide-scenes/21.js,21 河马馆\21 河马馆.blend,水池与遮阳棚,白天多把身体泡在水里,看点 · 水面露出的头背,无
+草食动物区,羚羊草原,羚羊,清野,羚羊草原,index.html#herbivore/antelope,guide-media/羚羊.png,guide-scenes/05.js,05 羚羊草原\05 羚羊草原.blend,浅塘与草棚,站立警戒或低头吃草,看点 · 草棚旁的幼羚,无
+灵长猛兽区,虎山,老虎,岩松,森林虎园,index.html#primates/tiger,guide-media/老虎.png,guide-scenes/Tiger_Forest.js,虎园\Tiger_Forest.blend,树林、溪池与栖架,可在水边与木台观察,看点 · 两只老虎的姿态,无
+灵长猛兽区,虎山,老虎,岩松,虎园,index.html#primates/tiger/Tiger_Park,guide-media/老虎.png,guide-scenes/Tiger_Park.js,虎园\Tiger_Park.blend,树林、溪池与栖架,可在水边与木台观察,看点 · 两只老虎的姿态,无
+灵长猛兽区,猩猩馆,红毛猩猩,果仁,猩猩馆,index.html#primates/orang,guide-media/猩猩.png,guide-scenes/03.js,03 猩猩馆\03 猩猩馆.blend,木架和绳索,幼崽悬挂在绳索上,看点 · 坐在木架上的成年猩猩,无
+灵长猛兽区,猴馆,猴子,松果,猴馆,index.html#primates/monkey,guide-media/猴子.png,guide-scenes/25.js,25 猴馆\25 猴馆.blend,树木与攀爬架,善于学习，群体活动丰富,看点 · 高低不同的栖架,无
+灵长猛兽区,熊山,黑熊,墨团,熊山,index.html#primates/bear,guide-media/熊.png,guide-scenes/18.js,18 黑熊园\18 黑熊园.blend,干草与木架,坐在草堆或站在木架边,看点 · 抱着球的黑熊,无
+灵长猛兽区,长臂猿馆,长臂猿,阿树,长臂猿馆,index.html#primates/gibbon,guide-media/长臂猿.png,guide-scenes/08.js,08 长臂猿馆\08 长臂猿馆.blend,绳桥、树架与木台,高处悬挂或在木台休息,看点 · 两只长臂猿的毛色,无
+灵长猛兽区,北极狐谷,北极狐,雪梨,北极狐谷,index.html#primates/fox,guide-media/北极狐.png,guide-scenes/11.js,11 北极狐谷\11 北极狐谷.blend,土洞与倒木,抬头张望或从洞内探出,看点 · 左侧的中空倒木,无
+灵长猛兽区,花豹山谷,花豹,斑点,花豹山谷,index.html#primates/leopard,guide-media/豹子.png,guide-scenes/20.js,20 花豹山谷\20 花豹山谷.blend,岩洞、跌水与浅池,攀爬斜木或卧在高台上,看点 · 岩洞旁的跌水,无

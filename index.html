@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>重庆动物园</title>
+  <meta name="description" content="重庆动物园导览，选择场馆，探访动物的生活环境。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231f6b48'/%3E%3Ccircle cx='24' cy='22' r='7' fill='%23fff'/%3E%3Ccircle cx='40' cy='22' r='7' fill='%23fff'/%3E%3Ccircle cx='15' cy='34' r='6' fill='%23fff'/%3E%3Ccircle cx='49' cy='34' r='6' fill='%23fff'/%3E%3Cellipse cx='32' cy='42' rx='13' ry='10' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css?v=grove7" />
+</head>
+<body>
+  <main class="app">
+    <section id="sandbox" aria-labelledby="brand">
+      <div id="mapFrame">
+        <canvas id="map3dCanvas" aria-label="重庆动物园总览，选择场馆进入"></canvas>
+        <nav id="zoneLabels" aria-label="六个场馆"></nav>
+      </div>
+      <header class="brand">
+        <h1 id="brand">重庆动物园</h1>
+        <a class="traffic" href="https://cgj.cq.gov.cn/zwgk_173/zfxxgkml/rdjyhzxta/202506/t20250625_14745501.html" target="_blank" rel="noopener" title="重庆市城市管理局 · 2025 年公开资料">年均接待约 <strong>900 万</strong> 人次 ↗</a>
+        <p><i></i>暂未接入实时数据</p>
+      </header>
+      <div class="legend" aria-label="图例">
+        <span>陆生动物</span><span>水景湖</span><span>两栖爬行</span><span>鸟禽类</span><span>服务配套</span>
+      </div>
+    </section>
+
+    <section id="gallery" class="paper" hidden>
+      <a class="back" href="#park">返回园区</a>
+      <svg class="defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          <!-- 仅约束小熊猫原图的外部棋盘底，脸部与木牌上的白色保持原样。 -->
+          <clipPath id="red-edge" clipPathUnits="objectBoundingBox">
+            <path transform="scale(0.0005208333333333333 0.00078125)" d="M939 6 987 9 1011 51 1014 81 1020 93 1017 111 1023 126 1020 213 1014 228 1017 234 1032 240 1035 252 1041 249 1041 255 1047 258 1053 270 1050 279 1068 306 1068 336 1056 342 1053 348 1041 345 1038 351 1035 348 1020 351 1023 363 1038 378 1041 399 1053 429 1047 492 1038 504 1038 513 1032 525 1023 531 1020 543 1011 546 1008 555 1002 555 999 567 990 576 984 576 969 594 963 594 963 600 957 600 951 609 942 609 930 621 939 621 942 627 957 630 960 609 972 594 987 594 996 600 996 606 1008 600 1011 594 1017 594 1038 570 1041 558 1050 549 1050 540 1065 531 1062 507 1059 507 1062 474 1068 468 1068 459 1080 447 1080 441 1119 408 1161 390 1185 387 1185 417 1182 417 1179 447 1164 483 1158 486 1152 498 1179 492 1179 489 1230 492 1284 519 1284 528 1263 537 1248 552 1236 555 1233 561 1221 567 1188 573 1188 576 1125 573 1113 585 1122 585 1131 579 1167 579 1194 591 1203 603 1209 603 1209 609 1224 624 1239 657 1242 681 1278 681 1296 672 1332 666 1332 663 1404 654 1404 651 1506 645 1506 642 1560 642 1560 639 1626 639 1626 636 1647 636 1647 633 1674 630 1674 627 1713 627 1713 624 1788 630 1788 633 1800 633 1824 645 1833 645 1839 651 1848 651 1851 657 1857 657 1860 663 1872 669 1872 675 1881 681 1887 693 1890 714 1893 714 1893 762 1911 789 1917 822 1920 822 1920 885 1917 885 1914 909 1908 921 1902 924 1902 933 1914 960 1914 975 1917 975 1917 1020 1914 1020 1911 1044 1902 1062 1893 1068 1893 1074 1881 1086 1875 1086 1881 1092 1881 1113 1869 1131 1842 1143 1830 1143 1830 1146 1773 1149 1773 1152 1710 1158 1710 1161 1689 1161 1689 1164 1359 1179 1359 1176 1317 1176 1317 1173 1227 1170 1194 1155 1167 1125 1164 1125 1164 1170 1158 1173 1149 1167 1107 1158 1077 1143 1053 1119 1041 1143 1026 1158 1026 1164 1038 1173 1044 1185 1044 1209 1038 1212 1032 1224 1014 1233 1002 1233 990 1239 960 1239 960 1242 909 1239 909 1236 897 1236 897 1233 852 1221 834 1212 816 1194 810 1194 810 1197 792 1197 786 1203 774 1200 762 1206 714 1203 711 1233 684 1257 639 1263 630 1269 612 1269 612 1266 582 1269 582 1266 537 1260 522 1251 495 1245 492 1239 483 1239 465 1230 462 1224 456 1224 453 1218 441 1215 435 1206 426 1206 414 1191 405 1191 402 1185 384 1188 384 1191 363 1191 363 1194 351 1194 351 1191 306 1194 306 1191 282 1191 282 1188 264 1191 264 1185 243 1185 240 1179 219 1176 213 1170 189 1164 171 1155 168 1149 156 1146 99 1098 99 1092 87 1083 84 1071 69 1059 69 1050 63 1047 60 1035 51 1029 51 1017 42 1008 45 999 33 981 33 969 30 969 27 945 24 945 24 927 15 909 18 900 12 894 12 879 9 879 9 858 12 858 9 822 6 822 9 819 9 768 15 768 21 720 24 720 24 711 30 708 30 690 36 684 36 675 51 657 57 639 63 639 63 633 69 633 69 627 84 612 90 612 108 594 117 594 120 588 132 582 159 576 162 567 192 570 192 573 207 570 207 573 225 573 225 576 240 573 243 579 252 579 255 585 273 588 303 618 303 603 297 600 297 591 288 579 291 540 258 546 258 549 201 546 159 525 141 507 141 501 123 486 129 474 162 459 192 456 192 453 234 456 231 453 237 438 234 432 246 414 243 411 246 402 243 396 237 396 237 384 222 366 213 336 204 330 204 318 198 315 195 294 183 273 186 261 180 258 180 249 177 249 180 237 177 237 177 219 174 219 177 201 180 201 177 198 180 183 213 162 237 159 240 153 273 153 273 150 276 153 282 150 348 153 348 156 363 156 375 162 393 159 393 162 411 162 411 165 435 162 435 165 450 165 471 177 477 168 489 165 492 156 516 150 525 141 552 138 564 129 576 129 576 126 585 129 585 123 606 126 606 120 621 123 624 117 639 120 642 114 657 117 669 111 735 117 747 111 753 102 762 102 768 93 777 93 795 75 804 75 825 54 843 48 846 42 879 27 882 21 888 27 891 21 903 15 939 9 939 6Z"/>
+          </clipPath>
+        </defs>
+      </svg>
+      <div class="gallery-body">
+        <h1 id="zoneTitle" tabindex="-1"></h1>
+        <p class="map-note">场馆分布示意　·　点击分馆探索</p>
+        <nav id="pair" aria-labelledby="zoneTitle"></nav>
+        <div id="unmatched" hidden>
+          <span>物种待核对</span>
+          <a href="guide-media/北极狐-白毛.png" target="_blank" rel="noopener"><img src="guide-media/北极狐-白毛.png" alt="狐狸原图"> 狐狸 ↗</a>
+          <a href="guide-media/老鹰.png" target="_blank" rel="noopener"><img src="guide-media/老鹰.png" alt="老鹰原图"> 老鹰 ↗</a>
+        </div>
+      </div>
+    </section>
+    <section id="habitat" class="paper" hidden>
+      <a class="back" href="#panda">熊猫珍稀区</a>
+      <div class="scene-title"><h1 tabindex="-1"></h1><p id="nick"></p><p id="details"></p><nav id="variants" aria-label="场景版本"></nav></div>
+      <div id="scenes"><div class="stage"><canvas hidden></canvas><img alt="场景预览" hidden><p role="status"></p></div></div>
+      <article>
+        <dl><dt>环境</dt><dd id="home"></dd><dt>习性</dt><dd id="habit"></dd><dt id="third"></dt><dd id="fact"></dd></dl>
+      </article>
+      <button id="listen" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6"/></svg>
+        <span aria-live="polite">点动物听叫声</span>
+      </button>
+      <a id="credit" href="guide-media/声音来源.txt" target="_blank" rel="noopener">录音来源 ↗</a>
+    </section>
+  </main>
+  <dialog id="artPreview"><img alt=""><p></p><form method="dialog"><button>返回</button></form></dialog>
+
+  <noscript>本平台需要启用 JavaScript 才能使用 3D 沙盘。</noscript>
+  <script src="vendor/three.min.js?v=20261228b"></script>
+  <script src="overview-kit.js?v=meadow6"></script>
+  <script src="overview-animals.js?v=meadow6"></script>
+  <script src="overview-buildings.js?v=meadow6"></script>
+  <script src="overview-buildings-2.js?v=meadow6"></script>
+  <script src="overview-buildings-3.js?v=meadow6"></script>
+  <script src="map3d-v2.js?v=grove7"></script>
+  <script src="data.js?v=meadow6"></script>
+  <script src="catalog.js?v=grove7"></script>
+  <script src="artwork.js"></script>
+  <script src="supplement.js?v=meadow6"></script>
+  <script src="panda-scene.js?v=meadow6"></script>
+  <script src="plans.js?v=meadow6"></script>
+  <script src="app.js?v=meadow6"></script>
+</body>
+</html>
